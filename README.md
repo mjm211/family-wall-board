@@ -52,7 +52,7 @@ Long-press any clock for about a second to show or hide the test bar along the b
 
 ## Songs on the Alexas
 
-When a kid ticks the last button on their Morning or Bedtime list, the Alexas play that kid's song from Spotify, such as "Renegade" for Briggs. It plays once per list per day, so un-ticking and re-ticking doesn't start it again.
+When a kid ticks the last button on their Morning or Bedtime list, the Alexas play that kid's song from Spotify, such as "Renegade" for Briggs. It plays every time a list becomes complete, so if a button gets un-ticked by accident, ticking it again plays the song again.
 
 A web page can't talk to an Alexa directly, so the board uses [Voice Monkey](https://voicemonkey.io), an Alexa skill with a free plan that lets a link start an Alexa routine. The routine does the playing, so it can use any speaker or speaker group, and any song or playlist Alexa can play from Spotify.
 
