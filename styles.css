@@ -861,6 +861,8 @@ body[data-mode="sleep"] #preview-bar { opacity: .45; }
 .setup-card .hint { margin: .5rem 0; color: var(--muted); font-size: .95rem; }
 #setup-status { margin: .9rem 0; font-size: 1.1rem; font-weight: 700; color: var(--green-dark); }
 #setup-status.bad { color: #9b2c2c; }
+.setup-card .song-tests { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; margin: .6rem 0 1rem; }
+#song-status { font-weight: 700; color: var(--green-dark); }
 .setup-card footer { display: flex; flex-wrap: wrap; gap: .7rem; margin: 1rem 0 .4rem; }
 .btn.alt { background: var(--bg); color: var(--navy); }
 
