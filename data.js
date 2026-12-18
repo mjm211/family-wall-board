@@ -56,7 +56,15 @@ window.BOARD_DATA = {
   //   mom: { status: "work", shift: "7a-5p" }   (status: "home", "work" or "sleep")
   //   star: "Library book"
   // Calendar events come from the calendar link, not from here.
-  week: [{}, {}, {}, {}, {}, {}, {}],
+  week: [
+    { dinner: { dish: "Chinese" } },                         // Sunday
+    { dinner: { dish: "Nuggy / Salads" } },                  // Monday
+    { dinner: { dish: "TVP Tacos" } },                       // Tuesday
+    { dinner: { dish: "🌶 Thai Night" } },                   // Wednesday
+    { dinner: { dish: "MYO Pizza" } },                       // Thursday
+    { dinner: { dish: "Mushroom Barley Soup" } },            // Friday
+    { dinner: { dish: "Matt's famous chili; salad" } }        // Saturday
+  ],
 
   groceries: [],
 

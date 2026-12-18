@@ -855,7 +855,24 @@
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
-  // Pick up new versions of the board once a night, while everyone sleeps.
+  // Pick up a new version of the board within a few minutes of it going live.
+  const fingerprint = async () => {
+    const texts = await Promise.all(['data.js', 'app.js', 'styles.css', 'index.html']
+      .map((f) => fetch(f, { cache: 'no-store' }).then((r) => (r.ok ? r.text() : ''))));
+    if (texts.some((t) => !t)) return null;
+    return texts.map((t) => t.length + ':' + t.slice(-200)).join('|');
+  };
+  let shipped = null;
+  fingerprint().then((f) => { shipped = f; }).catch(() => {});
+  setInterval(async () => {
+    try {
+      const f = await fingerprint();
+      if (!shipped) shipped = f;
+      else if (f && f !== shipped && !overlay) location.reload();
+    } catch (e) { /* offline; try again later */ }
+  }, 3 * 60 * 1000);
+
+  // Also reload once a night, while everyone sleeps.
   const startedDay = dayKey(new Date());
   setInterval(() => {
     const d = new Date();
