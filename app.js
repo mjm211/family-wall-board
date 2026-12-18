@@ -133,7 +133,8 @@
 
   function eventsFor(date) {
     return calEventsOn(date).filter((e) => !isShift(e)).map((e) => ({
-      time: e.allDay ? 'All day' : e.s >= e.dayStart ? timeLabel(e.s) : 'til ' + timeLabel(e.e),
+      allDay: !!e.allDay,
+      time: e.allDay ? '' : e.s >= e.dayStart ? timeLabel(e.s) : 'til ' + timeLabel(e.e),
       what: e.title || '(no title)'
     }));
   }
@@ -254,7 +255,7 @@
         <article class="today" id="p-today"></article>
         <div class="week" id="p-week"></div>
         <aside class="rail">
-          <h2><i class="dot red"></i>Dinner this week</h2>
+          <h2>🍽️ Dinner this week</h2>
           <ol class="dinners" id="p-dinners"></ol>
           <figure class="photo" id="p-photo"></figure>
           <button class="groc-btn" data-action="groceries">
@@ -289,7 +290,10 @@
 
   function eventsHTML(events, emptyText) {
     if (!events.length) return `<p class="quiet">${emptyText}</p>`;
-    return `<ul class="events">${events.map((e) => `<li><time>${esc(e.time)}</time><span>${esc(e.what)}</span></li>`).join('')}</ul>`;
+    // All-day events become coloured tags; timed ones keep their time.
+    return `<ul class="events">${events.map((e) => (e.allDay
+      ? `<li class="allday"><span>${esc(e.what)}</span></li>`
+      : `<li><time>${esc(e.time)}</time><span>${esc(e.what)}</span></li>`)).join('')}</ul>`;
   }
 
   function groceryCount() {
@@ -309,6 +313,7 @@
     $('#p-countdown').innerHTML = countdownHTML(d);
     $('#p-sync').innerHTML = syncNoteHTML();
 
+    $('#p-today').className = 'today dow-' + d.getDay();
     $('#p-today').innerHTML = `
       <header class="today-head">
         <div class="eyebrow">Today</div>
@@ -326,11 +331,11 @@
         ${today.lunch ? `<p><b>Lunch</b>${esc(today.lunch)}</p>` : ''}
       </div></section>` : ''}
       <section class="block grow">
-        <h3><i class="dot teal"></i>Today's plan</h3>
+        <h3>Today's plan</h3>
         ${eventsHTML(eventsFor(d), calUrl() ? 'Nothing on the calendar.' : 'Calendar not connected yet.')}
       </section>
       ${tonight.text ? `<section class="block tonight">
-        <h3><i class="dot red"></i>Dinner tonight</h3>
+        <h3>🍽️ Dinner tonight</h3>
         <p>${esc(tonight.text)}${tonight.vote ? ' <button class="chip-btn" data-action="vote" data-offset="0">Vote</button>' : ''}</p>
       </section>` : ''}`;
 
@@ -350,7 +355,7 @@
       const day = dayData(date);
       const label = dinnerLabel(date);
       dinners += `
-        <li class="${i === 0 ? 'is-today' : ''}">
+        <li class="dow-${date.getDay()}${i === 0 ? ' is-today' : ''}">
           <span class="d">${i === 0 ? 'Today' : DAYS_SHORT[date.getDay()]}</span>
           <span class="dish">${esc(label.text)}</span>
           ${label.vote ? `<button class="chip-btn" data-action="vote" data-offset="${i}">Vote</button>` : ''}
@@ -361,7 +366,7 @@
       const food = [day.breakfast ? `<b>B</b> ${esc(day.breakfast)}` : '', day.lunch ? `<b>L</b> ${esc(day.lunch)}` : '']
         .filter(Boolean).join('<br>');
       cards += `
-        <article class="day">
+        <article class="day dow-${date.getDay()}">
           <header>
             <h3>${i === 1 ? 'Tomorrow' : DAYS[date.getDay()]}<span>${date.getDate()}</span></h3>
             ${m ? `<span class="mom-icon" title="${m.text}">${m.icon}</span>` : ''}
@@ -369,7 +374,7 @@
           ${dm && dm.shift ? `<div class="shift-chip">${esc(dm.shift)}</div>` : ''}
           ${day.star ? `<div class="star small"><span>★</span>${esc(day.star)}</div>` : ''}
           ${food ? `<div class="mini-food"><i class="dot red"></i><span>${food}</span></div>` : ''}
-          <div class="mini-events"><i class="dot teal"></i>${eventsHTML(eventsFor(date), 'Nothing planned')}</div>
+          <div class="mini-events">${eventsHTML(eventsFor(date), 'Nothing planned')}</div>
         </article>`;
     }
     $('#p-week').innerHTML = cards;
