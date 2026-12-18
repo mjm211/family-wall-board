@@ -3,6 +3,8 @@
   'use strict';
 
   const D = window.BOARD_DATA;
+  // A kid's character: one of the drawings in characters.js, or else the text itself (an emoji).
+  const charHTML = (k) => (window.BOARD_CHARACTERS || {})[k.character] || esc(k.character);
   const T = D.settings.times;
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -410,7 +412,7 @@
       return `
         <div class="half ${allDone ? 'all-done' : ''}" style="--kid:${k.color};--kid-soft:${k.soft};--kid-dark:${k.dark}">
           <header>
-            <span class="character">${k.character}</span>
+            <span class="character">${charHTML(k)}</span>
             <div><h2>${esc(k.name)}</h2><div class="stars">${stars}</div></div>
             <div class="cheer">${allDone ? 'All done!' : ''}</div>
           </header>
@@ -520,7 +522,7 @@
         <div class="vote-kids">${D.kids.map((k) => `
           <button class="vote-kid ${votes[k.id] === i ? 'picked' : ''}" style="--kid:${k.color};--kid-soft:${k.soft}"
                   data-action="vote-pick" data-offset="${offset}" data-kid="${k.id}" data-opt="${i}">
-            <span>${k.character}</span>${esc(k.name)}
+            <span>${charHTML(k)}</span>${esc(k.name)}
           </button>`).join('')}</div>
       </div>`).join('<div class="vote-or">or</div>');
     return `
@@ -536,7 +538,7 @@
   function partyHTML(which) {
     return `
       <div class="card party" data-action="close">
-        <div class="party-chars">${D.kids.map((k) => `<span>${k.character}</span>`).join('')}</div>
+        <div class="party-chars">${D.kids.map((k) => `<span>${charHTML(k)}</span>`).join('')}</div>
         <h2>${which === 'morning' ? 'Ready to go!' : 'Ready for bed!'}</h2>
         <p>Great job, ${D.kids.map((k) => esc(k.name)).join(' and ')}!</p>
       </div>`;
@@ -862,7 +864,7 @@
 
   // Pick up a new version of the board within a few minutes of it going live.
   const fingerprint = async () => {
-    const texts = await Promise.all(['data.js', 'app.js', 'styles.css', 'index.html']
+    const texts = await Promise.all(['data.js', 'characters.js', 'app.js', 'styles.css', 'index.html']
       .map((f) => fetch(f, { cache: 'no-store' }).then((r) => (r.ok ? r.text() : ''))));
     if (texts.some((t) => !t)) return null;
     return texts.map((t) => t.length + ':' + t.slice(-200)).join('|');

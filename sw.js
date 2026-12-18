@@ -4,8 +4,8 @@
   the saved copy keeps the board working when the Wi-Fi drops.
   The calendar link is on another site and is never cached here.
 */
-const CACHE = 'fwb-v1';
-const SHELL = ['./', 'index.html', 'styles.css', 'data.js', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png'];
+const CACHE = 'fwb-v2';
+const SHELL = ['./', 'index.html', 'styles.css', 'data.js', 'characters.js', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
