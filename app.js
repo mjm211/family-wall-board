@@ -452,11 +452,19 @@
 
   // A Voice Monkey "routine trigger" starts an Alexa routine that plays the
   // kid's song from Spotify. The key stays on this tablet, never in the code.
+  // Each kid's trigger ID can be changed in Setup; data.js has the starting one.
   const songKey = () => store.get('songKey', '');
+  const songId = (kid) => (store.get('songIds', {})[kid.id] || kid.song || '').trim();
+  function saveSongSetup() {
+    store.set('songKey', $('#setup-song').value.trim());
+    const ids = {};
+    $$('[data-song-id]').forEach((el) => { ids[el.dataset.songId] = el.value.trim(); });
+    store.set('songIds', ids);
+  }
   function playSong(kid) {
-    if (!songKey() || !kid.song) return false;
+    if (!songKey() || !songId(kid)) return false;
     const url = 'https://api-v3.voicemonkey.io/trigger?token=' + encodeURIComponent(songKey()) +
-      '&device=' + encodeURIComponent(kid.song);
+      '&device=' + encodeURIComponent(songId(kid));
     // The answer can't be read from a web page, so this only sends it.
     fetch(url, { mode: 'no-cors', cache: 'no-store' }).catch(() => {});
     return true;
@@ -615,9 +623,15 @@
                  placeholder="Voice Monkey API token" value="${esc(songKey())}">
         </label>
         <p class="hint">When a kid finishes their list, the Alexas play their song. Leave blank to turn it off. Stays on this tablet only.</p>
-        <p class="song-tests">${D.kids.filter((k) => k.song).map((k) =>
-          `<button class="btn alt" data-action="song-test" data-kid="${k.id}">▶ Play ${esc(k.name)}'s song</button>`).join('')}
-          <span id="song-status"></span></p>
+        ${D.kids.map((k) => `
+        <div class="song-row">
+          <label><span>${esc(k.name)}'s trigger ID</span>
+            <input data-song-id="${k.id}" type="text" autocomplete="off" spellcheck="false" autocapitalize="off"
+                   placeholder="${esc(k.id)}-song" value="${esc(songId(k))}">
+          </label>
+          <button class="btn alt" data-action="song-test" data-kid="${k.id}">▶ Play</button>
+        </div>`).join('')}
+        <p id="song-status"></p>
         <footer>
           <button class="btn" data-action="setup-save">Save and check</button>
           ${standalone ? '' : '<button class="btn alt" data-action="fullscreen">⛶ Full screen</button>'}
@@ -808,7 +822,7 @@
         openOverlay('setup');
         break;
       case 'setup-save': {
-        store.set('songKey', $('#setup-song').value.trim());
+        saveSongSetup();
         const url = $('#setup-cal').value.trim();
         store.set('calendarUrl', url);
         if (!url) { cal = null; calError = ''; store.set('calendarCache', null); renderAll(); updateSetupStatus(); break; }
@@ -819,11 +833,11 @@
         break;
       }
       case 'song-test': {
-        store.set('songKey', $('#setup-song').value.trim());
+        saveSongSetup();
         const kid = D.kids.find((k) => k.id === a.kid);
-        $('#song-status').textContent = kid && playSong(kid)
-          ? `Sent. ${kid.name}'s song should start on the Alexas in a few seconds.`
-          : 'Paste the Alexa song key first.';
+        $('#song-status').textContent = !songKey() ? 'Paste the Alexa song key first.'
+          : kid && playSong(kid) ? `Sent. ${kid.name}'s song should start on the Alexas in a few seconds.`
+          : 'Fill in the trigger ID first.';
         break;
       }
       case 'fullscreen':

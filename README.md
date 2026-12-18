@@ -60,9 +60,9 @@ Once, about ten minutes:
 
 1. In the **Alexa app**, make sure Spotify is linked: **More → Settings → Music & Podcasts**.
 2. In the Alexa app, search Skills for **Voice Monkey**, enable it and link your Amazon account.
-3. Go to [voicemonkey.io](https://voicemonkey.io), sign in with the same Amazon account, and add two **Routine Trigger** devices with the IDs `briggs-song` and `lark-song` (these match `song` for each kid in `data.js`). Then copy your **API token** from the dashboard.
+3. Go to [voicemonkey.io](https://voicemonkey.io), sign in with the same Amazon account, and add a **Routine Trigger** device for each kid (for example "Briggs Song" and "Lark Song"). Voice Monkey gives each one an ID like `briggs-song-z4asm`. Copy those IDs and your **API token** from the dashboard.
 4. Back in the Alexa app, if the two new devices haven't shown up, ask Alexa to "discover devices". Then make a routine for each kid: **More → Routines → +**. For **When this happens**, choose **Smart Home** and the kid's device. For **Add action**, choose **Music & Podcasts**, type the song (for example "Renegade"), pick **Spotify**, and under **From** pick a speaker or the "Everywhere" group.
-5. On the tablet, open **Setup**, paste the token into **Alexa song key**, and tap **▶ Play Briggs's song** to try it. You can also add `&song=` and the token to the tablet link, next to `?cal=`.
+5. On the tablet, open **Setup**, paste the token into **Alexa song key**, check each kid's **trigger ID**, and tap **▶ Play** to try it. The IDs start out as the ones in `song` in `data.js`. You can also add `&song=` and the token to the tablet link, next to `?cal=`.
 
 To turn it off on Bedtime (or both lists), change `songAt` in `data.js`. To change a song, edit the routine in the Alexa app: nothing on the board changes.
 

@@ -33,8 +33,8 @@ window.BOARD_DATA = {
   },
 
   kids: [
-    { id: "briggs", name: "Briggs", character: "dragon", song: "briggs-song", color: "#2b7de9", soft: "#e3efff", dark: "#174a94" },
-    { id: "lark",   name: "Lark",   character: "unicorn", song: "lark-song", color: "#e8458f", soft: "#ffe6f1", dark: "#a3245e" }
+    { id: "briggs", name: "Briggs", character: "dragon", song: "briggs-song-z4asm", color: "#2b7de9", soft: "#e3efff", dark: "#174a94" },
+    { id: "lark",   name: "Lark",   character: "unicorn", song: "lark-song-9e8m4", color: "#e8458f", soft: "#ffe6f1", dark: "#a3245e" }
   ],
 
   routines: {
