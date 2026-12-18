@@ -469,14 +469,11 @@
     fetch(url, { mode: 'no-cors', cache: 'no-store' }).catch(() => {});
     return true;
   }
-  // Once per kid, per list, per day, so un-ticking and re-ticking doesn't replay it.
+  // Every time a kid's list becomes complete, including after an un-tick and re-tick.
   function songForFinish(which, kidId) {
     if (!(D.settings.songAt || []).includes(which)) return;
-    const key = 'songs:' + dayKey(now());
-    const played = store.get(key, {});
-    if (played[which + ':' + kidId]) return;
     const kid = D.kids.find((k) => k.id === kidId);
-    if (kid && playSong(kid)) { played[which + ':' + kidId] = true; store.set(key, played); }
+    if (kid) playSong(kid);
   }
 
   function celebrate(which) {
