@@ -29,8 +29,8 @@ window.BOARD_DATA = {
   },
 
   kids: [
-    { id: "briggs", name: "Briggs", character: "🦖", color: "#2b7de9", soft: "#e3efff", dark: "#174a94" },
-    { id: "lark",   name: "Lark",   character: "🐥", color: "#ee7a1f", soft: "#fff0dc", dark: "#9c4508" }
+    { id: "briggs", name: "Briggs", character: "dragon", color: "#2b7de9", soft: "#e3efff", dark: "#174a94" },
+    { id: "lark",   name: "Lark",   character: "unicorn", color: "#e8458f", soft: "#ffe6f1", dark: "#a3245e" }
   ],
 
   routines: {
