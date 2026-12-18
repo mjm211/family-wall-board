@@ -135,12 +135,14 @@
     const word = dinnerWord();
     if (!word) return '';
     const title = String(e.title || '').trim();
-    if (String(e.calendar || '').trim().toLowerCase() === word) return title;
-    const low = title.toLowerCase();
-    if (!low.startsWith(word)) return '';
-    const rest = title.slice(word.length);
-    if (rest && !/^[\s:\-–—]/.test(rest)) return ''; // "Dinnerware" is not a dinner
-    return rest.replace(/^[\s:\-–—]+(?:is\s+|will be\s+)?/i, '').trim();
+    const inDinnerCal = String(e.calendar || '').trim().toLowerCase() === word;
+    const rest = title.toLowerCase().startsWith(word) ? title.slice(word.length) : null;
+    // "Dinnerware" is not a dinner.
+    if (rest !== null && rest && /^[\s:\-–—]/.test(rest)) {
+      const dish = rest.replace(/^[\s:\-–—]+(?:is\s+|will be\s+)?/i, '').trim();
+      if (dish) return dish;
+    }
+    return inDinnerCal ? title : '';
   }
   const isDinner = (e) => !!dinnerDish(e);
 

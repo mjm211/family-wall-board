@@ -72,7 +72,7 @@ Dinners can be changed on the family calendar, with no code change. Add an all-d
 
 - "Dinner - Tacos", "Dinner is tacos" and "Dinner tacos" work too, so a voice assistant can add them. A timed event counts on the day it starts.
 - To move the whole weekly menu onto the calendar, make a repeating event for each night, such as `Dinner: Mushroom Barley Soup` every Friday. To change one night, either edit that one event ("This Event Only") or add a new `Dinner:` event on that day: a one-off event beats a repeating one. (That last rule needs the calendar script from this version: paste it in again and deploy a new version. Until then, two dinners on one day show as "A or B".)
-- Prefer a separate calendar? Make an iPhone calendar named **Dinner**, make it public, and add its link to `ICLOUD_LINKS` in the script. Every event in it counts as a dinner, with no "Dinner:" needed.
+- Or keep dinners in their own calendar named **Dinner**: every event in it counts as a dinner, with no "Dinner:" needed. The simplest is a Google calendar named Dinner in the same Google account as the script: put `'Dinner'` in `GOOGLE_CALENDAR_NAMES` and deploy a new version. Claude's Google Calendar connector can then change dinners from any chat, and the calendar can be shared with the family and shown in iPhone Calendar. An iPhone calendar named Dinner works too: make it public and add its link to `ICLOUD_LINKS`.
 - Change or turn off the word with `dinnerWord` in `data.js`.
 
 ## Changing what it shows
