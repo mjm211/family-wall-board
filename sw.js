@@ -4,7 +4,7 @@
   the saved copy keeps the board working when the Wi-Fi drops.
   The calendar link is on another site and is never cached here.
 */
-const CACHE = 'fwb-v2';
+const CACHE = 'fwb-v3';
 const SHELL = ['./', 'index.html', 'styles.css', 'data.js', 'characters.js', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {
@@ -20,8 +20,11 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  // 'no-cache' asks the site whether each file changed instead of trusting the
+  // browser's own copy, which GitHub Pages lets it keep for 10 minutes.
+  // Without it a reload right after a new version could show the old one.
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: 'no-cache' })
       .then((res) => {
         if (res.ok) {
           const copy = res.clone();
