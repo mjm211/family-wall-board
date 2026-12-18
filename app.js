@@ -70,7 +70,9 @@
   const pad = (n) => String(n).padStart(2, '0');
   const dayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
-  const dayData = (d) => D.week[d.getDay()] || {};
+  // One-off changes for a single date (D.dates["YYYY-MM-DD"]) win over the weekly plan.
+  const dateKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const dayData = (d) => Object.assign({}, D.week[d.getDay()] || {}, (D.dates || {})[dateKey(d)] || {});
   const longDate = (d) => `${MONTHS[d.getMonth()]} ${d.getDate()}`;
 
   function clockHTML(d) {
