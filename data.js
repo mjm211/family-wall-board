@@ -70,6 +70,12 @@ window.BOARD_DATA = {
     { dinner: { dish: "Matt's famous chili; salad" } }        // Saturday
   ],
 
+  // One-off changes for a single date. They win over the weekly plan above
+  // for that day only, then the week goes back to normal. Same fields as above.
+  dates: {
+    "2026-12-18": { dinner: { dish: "Pasta with pesto" } }  // instead of the soup
+  },
+
   groceries: [],
 
   // The board counts down to the next one, then moves on. Add birthdays here.
