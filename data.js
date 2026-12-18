@@ -1,16 +1,13 @@
 /*
-  Family Wall Board: sample data for the prototype.
+  Family Wall Board: settings and the parts that are not on the calendar yet.
 
-  Everything the board shows comes from this one file, so it is the only
-  place to edit when trying things out. Later, the calendar link and the
-  voice connector will fill this in instead.
-
-  Sunday to Tuesday come from Bryce's paper planner. The rest is made up
-  so every screen has something to show.
+  Calendar events come from the calendar link (see the README). Meals,
+  groceries and Mom's status are typed in here for now, and later the
+  voice connector will fill them in instead.
 */
 window.BOARD_DATA = {
   settings: {
-    // Placeholder times (24-hour clock). Change them here.
+    // When each screen starts (24-hour clock). Change them here.
     times: {
       morningStart: "07:20", // kid morning mode begins
       morningEnd: "08:30",   // back to the planner
@@ -22,7 +19,13 @@ window.BOARD_DATA = {
       sleepStart: "23:00",   // screen goes dark
       sleepEnd: "06:00"
     },
-    photoSeconds: 15
+    photoSeconds: 15,
+    // How often to check the calendar for changes, in minutes.
+    calendarRefreshMinutes: 5,
+    // A calendar event whose title contains this word counts as one of Mom's
+    // shifts: the board then shows "Mom is at work" with the shift's hours.
+    // Set to "" to turn this off.
+    momShiftWord: "PARC"
   },
 
   kids: [
@@ -45,66 +48,17 @@ window.BOARD_DATA = {
     ]
   },
 
-  // One entry per weekday, Sunday first.
-  // mom.status is "home", "work" or "sleep" (sleeping after a night shift).
-  week: [
-    { // Sunday
-      mom: { status: "home" },
-      breakfast: "Pancakes and yogurt", lunch: "Mac and cheese",
-      dinner: { dish: "Beyond burgers, tots and toast" },
-      events: []
-    },
-    { // Monday
-      mom: { status: "work", shift: "7a-5p PARC" },
-      breakfast: "Oatmeal and berries", lunch: "Hummus and veggie wraps",
-      dinner: { dish: "Leftovers", note: "pizza, mac and cheese" },
-      events: []
-    },
-    { // Tuesday
-      mom: { status: "work", shift: "7a-5p PARC" },
-      star: "Library book",
-      breakfast: "Eggs and toast", lunch: "PB&J and apple slices",
-      dinner: { vote: [{ name: "Pasta", pic: "🍝" }, { name: "Rice + tofu", pic: "🍚" }] },
-      events: [
-        { time: "10:40", what: "Roo" },
-        { time: "6:30", what: "Bball (Millys driving)" }
-      ]
-    },
-    { // Wednesday
-      mom: { status: "home" },
-      breakfast: "Yogurt and granola", lunch: "Quesadillas",
-      dinner: { dish: "Tofu tacos", recipe: "https://example.com/tofu-tacos" },
-      events: [{ time: "4:00", what: "Swim lessons" }]
-    },
-    { // Thursday
-      mom: { status: "work", shift: "7p-7a PARC" },
-      star: "Show and tell",
-      breakfast: "Waffles", lunch: "Grilled cheese and tomato soup",
-      dinner: { dish: "Thai takeout" },
-      events: [{ time: "3:15", what: "Dentist (Briggs)" }]
-    },
-    { // Friday
-      mom: { status: "sleep" },
-      breakfast: "Cereal and banana", lunch: "Pasta salad",
-      dinner: { dish: "Homemade pizza" },
-      events: [{ time: "5:30", what: "Movie night" }]
-    },
-    { // Saturday
-      mom: { status: "home" },
-      breakfast: "French toast", lunch: "Leftover pizza",
-      dinner: { dish: "Veggie chili and cornbread" },
-      events: [
-        { time: "9:00", what: "Soccer" },
-        { time: "2:00", what: "Birthday party" }
-      ]
-    }
-  ],
+  // Meals and Mom's status, one entry per weekday, Sunday first.
+  // Leave a field out (or empty) and the board leaves that spot blank.
+  //   breakfast: "Oatmeal", lunch: "PB&J",
+  //   dinner: { dish: "Tofu tacos", note: "", recipe: "https://..." },
+  //   dinner: { vote: [{ name: "Pasta", pic: "🍝" }, { name: "Rice + tofu", pic: "🍚" }] },
+  //   mom: { status: "work", shift: "7a-5p" }   (status: "home", "work" or "sleep")
+  //   star: "Library book"
+  // Calendar events come from the calendar link, not from here.
+  week: [{}, {}, {}, {}, {}, {}, {}],
 
-  groceries: [
-    { group: "Dinner prep & fresh ingredients", items: ["Beyond burger patties", "Taco shells", "Pizza dough", "Extra-firm tofu"] },
-    { group: "Kids breakfast, lunch & snacks", items: ["Yogurt tubes", "Pancake mix", "Apple sauce pouches"] },
-    { group: "Produce, dairy & staples", items: ["Milk", "Bananas", "Eggs", "Shredded cheese"] }
-  ],
+  groceries: [],
 
   // The board counts down to the next one, then moves on. Add birthdays here.
   countdowns: [
@@ -117,5 +71,5 @@ window.BOARD_DATA = {
 
   // Drop real photos in the photos folder and list them here.
   // Wide (landscape) photos fit the frame best.
-  photos: ["photos/family-1.jpg", "photos/sample-1.svg", "photos/sample-2.svg"]
+  photos: ["photos/family-1.jpg"]
 };

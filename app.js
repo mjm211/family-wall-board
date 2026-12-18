@@ -68,12 +68,94 @@
   const pad = (n) => String(n).padStart(2, '0');
   const dayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
-  const dayData = (d) => D.week[d.getDay()];
+  const dayData = (d) => D.week[d.getDay()] || {};
   const longDate = (d) => `${MONTHS[d.getMonth()]} ${d.getDate()}`;
 
   function clockHTML(d) {
     const h = d.getHours();
     return `${h % 12 || 12}:${pad(d.getMinutes())}<small>${h < 12 ? 'am' : 'pm'}</small>`;
+  }
+
+  /* ---------- calendar ---------- */
+
+  // The calendar link is kept on the device, never in this public code.
+  const calUrl = () => store.get('calendarUrl', '');
+  let cal = store.get('calendarCache', null); // { events, fetchedAt, ... }
+  let calError = '';
+  let calBusy = false;
+
+  async function refreshCalendar() {
+    const url = calUrl();
+    if (!url || calBusy) return;
+    calBusy = true;
+    try {
+      const res = await fetch(url, { cache: 'no-store', redirect: 'follow' });
+      if (!res.ok) throw new Error('The calendar link answered with error ' + res.status + '.');
+      let body;
+      try { body = await res.json(); } catch (e) {
+        throw new Error('The link answered, but not with calendar data. Check the script is deployed with access set to "Anyone".');
+      }
+      if (!body || !Array.isArray(body.events)) throw new Error('The link answered, but not with calendar data.');
+      cal = { ...body, fetchedAt: Date.now() };
+      store.set('calendarCache', cal);
+      calError = '';
+    } catch (e) {
+      calError = e instanceof TypeError
+        ? 'Could not reach the calendar link. Check the tablet is online and the link is right.'
+        : (e.message || String(e));
+    } finally {
+      calBusy = false;
+    }
+    renderAll();
+    updateSetupStatus();
+  }
+
+  const timeLabel = (d) => {
+    const h = d.getHours();
+    return `${h % 12 || 12}${d.getMinutes() ? ':' + pad(d.getMinutes()) : ''}${h < 12 ? 'a' : 'p'}`;
+  };
+  const shiftWord = () => (D.settings.momShiftWord || '').trim().toLowerCase();
+  const isShift = (e) => !e.allDay && !!shiftWord() && String(e.title || '').toLowerCase().includes(shiftWord());
+
+  // Calendar events that touch this date, all-day ones first.
+  function calEventsOn(date) {
+    if (!cal) return [];
+    const key = dayKey(date);
+    const dayStart = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    const dayEnd = addDays(dayStart, 1);
+    return cal.events
+      .filter((e) => (e.allDay
+        ? e.start <= key && key < e.end
+        : new Date(e.start) < dayEnd && new Date(e.end) > dayStart))
+      .map((e) => ({ ...e, s: new Date(e.start), e: new Date(e.end), dayStart }))
+      .sort((a, b) => (b.allDay - a.allDay) || (a.allDay ? 0 : a.s - b.s));
+  }
+
+  function eventsFor(date) {
+    return calEventsOn(date).filter((e) => !isShift(e)).map((e) => ({
+      time: e.allDay ? 'All day' : e.s >= e.dayStart ? timeLabel(e.s) : 'til ' + timeLabel(e.e),
+      what: e.title || '(no title)'
+    }));
+  }
+
+  // Mom's status: typed in data.js wins, otherwise read from shift events.
+  function momFor(date) {
+    const typed = dayData(date).mom;
+    if (typed && typed.status) return typed;
+    const shifts = calEventsOn(date).filter(isShift);
+    const starts = shifts.find((e) => e.s >= e.dayStart);
+    if (starts) return { status: 'work', shift: `${timeLabel(starts.s)}-${timeLabel(starts.e)}` };
+    if (shifts.length) return { status: 'sleep' }; // a night shift that ends this morning
+    return null;
+  }
+
+  function syncNoteHTML() {
+    if (!calUrl()) return '<span class="sync-note warn" data-action="setup">Calendar not connected · tap to set up</span>';
+    if (calError || !cal) return '<span class="sync-note warn" data-action="setup">⚠️ Calendar not updating</span>';
+    if (Date.now() - cal.fetchedAt > 60 * 60 * 1000) {
+      return `<span class="sync-note warn" data-action="setup">⚠️ Calendar last updated ${timeLabel(new Date(cal.fetchedAt))}</span>`;
+    }
+    return '';
   }
 
   /* ---------- which screen, by the clock ---------- */
@@ -82,7 +164,8 @@
     const t = mins(d);
     if (t >= toMin(T.sleepStart) || t < toMin(T.sleepEnd)) return 'sleep';
     if (t >= toMin(T.morningStart) && t < toMin(T.morningEnd)) return 'morning';
-    if (t >= toMin(T.menuStart) && t < toMin(T.bedtimeStart)) return 'menu';
+    // No dinner typed in yet: stay on the planner instead of an empty menu.
+    if (t >= toMin(T.menuStart) && t < toMin(T.bedtimeStart)) return dinnerLabel(d).text ? 'menu' : 'planner';
     if (t >= toMin(T.bedtimeStart) && t < toMin(T.bedtimeEnd)) return 'bedtime';
     return 'planner';
   }
@@ -150,7 +233,8 @@
 
   function dinnerLabel(date) {
     const dinner = dayData(date).dinner;
-    if (!dinner.vote) return { text: dinner.dish, note: dinner.note, vote: false };
+    if (!dinner) return { text: '', vote: false };
+    if (!dinner.vote) return { text: dinner.dish || '', note: dinner.note, vote: false };
     const res = voteResult(date);
     if (typeof res === 'number') return { text: dinner.vote[res].name, note: 'the kids voted', vote: false };
     return { text: dinner.vote.map((o) => o.name).join(' or '), vote: true };
@@ -163,6 +247,7 @@
       <header class="topbar">
         <div class="brand"><h1>Our Week</h1><span>Organized &amp; Connected</span></div>
         <div class="countdown" id="p-countdown"></div>
+        <div id="p-sync"></div>
         <div class="clock" data-clock></div>
       </header>
       <div class="planner-grid">
@@ -215,12 +300,14 @@
   function renderPlanner() {
     const d = now();
     const today = dayData(d);
-    const mom = MOM[today.mom.status];
+    const momInfo = momFor(d);
+    const mom = momInfo && MOM[momInfo.status];
     const away = mins(d) >= toMin(T.kidFoodAway);
     if (kidFoodAway === null) kidFoodAway = away;
     const tonight = dinnerLabel(d);
 
     $('#p-countdown').innerHTML = countdownHTML(d);
+    $('#p-sync').innerHTML = syncNoteHTML();
 
     $('#p-today').innerHTML = `
       <header class="today-head">
@@ -228,24 +315,24 @@
         <h2>${DAYS[d.getDay()]}</h2>
         <div class="date">${longDate(d)}</div>
       </header>
-      <div class="mom-pill mom-${today.mom.status}">
+      ${mom ? `<div class="mom-pill mom-${momInfo.status}">
         <span class="mom-icon">${mom.icon}</span>
-        <span><b>${mom.text}</b>${today.mom.shift ? `<em>${esc(today.mom.shift)}</em>` : ''}</span>
-      </div>
+        <span><b>${mom.text}</b>${momInfo.shift ? `<em>${esc(momInfo.shift)}</em>` : ''}</span>
+      </div>` : ''}
       ${today.star ? `<div class="star"><span>★</span>${esc(today.star)}</div>` : ''}
-      <section class="kidfood ${kidFoodAway ? 'away' : ''}" id="p-kidfood"><div class="kidfood-in">
+      ${today.breakfast || today.lunch ? `<section class="kidfood ${kidFoodAway ? 'away' : ''}" id="p-kidfood"><div class="kidfood-in">
         <h3><i class="dot red"></i>Kids' breakfast &amp; lunch</h3>
-        <p><b>Breakfast</b>${esc(today.breakfast)}</p>
-        <p><b>Lunch</b>${esc(today.lunch)}</p>
-      </div></section>
+        ${today.breakfast ? `<p><b>Breakfast</b>${esc(today.breakfast)}</p>` : ''}
+        ${today.lunch ? `<p><b>Lunch</b>${esc(today.lunch)}</p>` : ''}
+      </div></section>` : ''}
       <section class="block grow">
         <h3><i class="dot teal"></i>Today's plan</h3>
-        ${eventsHTML(today.events, 'Nothing on the calendar.')}
+        ${eventsHTML(eventsFor(d), calUrl() ? 'Nothing on the calendar.' : 'Calendar not connected yet.')}
       </section>
-      <section class="block tonight">
+      ${tonight.text ? `<section class="block tonight">
         <h3><i class="dot red"></i>Dinner tonight</h3>
         <p>${esc(tonight.text)}${tonight.vote ? ' <button class="chip-btn" data-action="vote" data-offset="0">Vote</button>' : ''}</p>
-      </section>`;
+      </section>` : ''}`;
 
     // Render with the old state first, then flip it, so the box visibly slides.
     if (away !== kidFoodAway) {
@@ -269,17 +356,20 @@
           ${label.vote ? `<button class="chip-btn" data-action="vote" data-offset="${i}">Vote</button>` : ''}
         </li>`;
       if (i === 0) continue;
-      const m = MOM[day.mom.status];
+      const dm = momFor(date);
+      const m = dm && MOM[dm.status];
+      const food = [day.breakfast ? `<b>B</b> ${esc(day.breakfast)}` : '', day.lunch ? `<b>L</b> ${esc(day.lunch)}` : '']
+        .filter(Boolean).join('<br>');
       cards += `
         <article class="day">
           <header>
             <h3>${i === 1 ? 'Tomorrow' : DAYS[date.getDay()]}<span>${date.getDate()}</span></h3>
-            <span class="mom-icon" title="${m.text}">${m.icon}</span>
+            ${m ? `<span class="mom-icon" title="${m.text}">${m.icon}</span>` : ''}
           </header>
-          ${day.mom.shift ? `<div class="shift-chip">${esc(day.mom.shift)}</div>` : ''}
+          ${dm && dm.shift ? `<div class="shift-chip">${esc(dm.shift)}</div>` : ''}
           ${day.star ? `<div class="star small"><span>★</span>${esc(day.star)}</div>` : ''}
-          <div class="mini-food"><i class="dot red"></i><span><b>B</b> ${esc(day.breakfast)}<br><b>L</b> ${esc(day.lunch)}</span></div>
-          <div class="mini-events"><i class="dot teal"></i>${eventsHTML(day.events, 'Nothing planned')}</div>
+          ${food ? `<div class="mini-food"><i class="dot red"></i><span>${food}</span></div>` : ''}
+          <div class="mini-events"><i class="dot teal"></i>${eventsHTML(eventsFor(date), 'Nothing planned')}</div>
         </article>`;
     }
     $('#p-week').innerHTML = cards;
@@ -300,7 +390,7 @@
     const state = taskState();
     const tasks = D.routines[which];
     const today = dayData(now());
-    const showVote = which === 'morning' && today.dinner.vote && voteResult(now()) === null;
+    const showVote = which === 'morning' && today.dinner && today.dinner.vote && voteResult(now()) === null;
 
     const halves = D.kids.map((k) => {
       const mine = (state[which] && state[which][k.id]) || {};
@@ -365,7 +455,9 @@
     const label = dinnerLabel(d);
     const tomorrow = dinnerLabel(addDays(d, 1));
 
-    const body = label.vote
+    const body = !label.text
+      ? '<p class="menu-note">Not picked yet.</p>'
+      : label.vote
       ? `<div class="menu-vs">${dinner.vote.map((o) => `<div><span class="menu-pic">${o.pic}</span><h1>${esc(o.name)}</h1></div>`).join('<em>or</em>')}</div>
          <button class="menu-vote" data-action="vote" data-offset="0">Kids, cast your vote</button>`
       : `<h1 class="menu-dish">${esc(label.text)}</h1>
@@ -380,8 +472,8 @@
         ${body}
         <div class="menu-rule"></div>
         <footer>
-          ${dinner.recipe ? `<a href="${esc(dinner.recipe)}" target="_blank" rel="noopener">Recipe for the grown-ups ›</a>` : '<span></span>'}
-          <span>Tomorrow: ${esc(tomorrow.text)}</span>
+          ${dinner && dinner.recipe ? `<a href="${esc(dinner.recipe)}" target="_blank" rel="noopener">Recipe for the grown-ups ›</a>` : '<span></span>'}
+          <span>${tomorrow.text ? `Tomorrow: ${esc(tomorrow.text)}` : ''}</span>
         </footer>
       </div>`;
   }
@@ -404,7 +496,7 @@
       <aside class="panel groceries">
         <header><div><h2>Grocery &amp; ingredients</h2><span>Weekly shopping · ${groceryCount()} to get</span></div>
           <button class="close" data-action="close" aria-label="Close">✕</button></header>
-        <div class="panel-body">${groups}</div>
+        <div class="panel-body">${groups || '<p class="quiet">The list is empty.</p>'}</div>
       </aside>`;
   }
 
@@ -458,6 +550,44 @@
       </div>`;
   }
 
+  function setupStatusText() {
+    if (!calUrl()) return 'Not connected yet.';
+    if (calBusy) return 'Checking the calendar…';
+    if (calError) return '⚠️ ' + calError;
+    if (!cal) return 'Not checked yet.';
+    const n = cal.events.length;
+    const names = (cal.calendars || []).join(', ');
+    return `✓ Connected. ${n} event${n === 1 ? '' : 's'} in the next week${names ? ' from ' + names : ''}. ` +
+      `Last checked ${timeLabel(new Date(cal.fetchedAt))}.`;
+  }
+  function updateSetupStatus() {
+    const el = $('#setup-status');
+    if (el) {
+      el.textContent = setupStatusText();
+      el.className = calError ? 'bad' : '';
+    }
+  }
+
+  function setupHTML() {
+    const standalone = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+    return `
+      <div class="card setup-card">
+        <header><h2>Board setup</h2><button class="close" data-action="close" aria-label="Close">✕</button></header>
+        <label><span>Calendar link</span>
+          <input id="setup-cal" type="url" inputmode="url" autocomplete="off" spellcheck="false"
+                 placeholder="https://script.google.com/macros/s/…/exec" value="${esc(calUrl())}">
+        </label>
+        <p class="hint">The web app link from the calendar script. It stays on this tablet only.</p>
+        <p id="setup-status"></p>
+        <footer>
+          <button class="btn" data-action="setup-save">Save and check</button>
+          ${standalone ? '' : '<button class="btn alt" data-action="fullscreen">⛶ Full screen</button>'}
+          <button class="btn alt" data-action="toggle-bar">${document.body.classList.contains('bar-on') ? 'Hide' : 'Show'} test bar</button>
+        </footer>
+        <p class="hint">Long-press the clock at any time to show or hide the test bar, which has this setup button.</p>
+      </div>`;
+  }
+
   function renderOverlay() {
     const root = $('#overlay-root');
     if (!overlay) { root.className = ''; root.innerHTML = ''; return; }
@@ -466,6 +596,7 @@
     if (overlay.type === 'vote') root.innerHTML = voteHTML(overlay.offset);
     if (overlay.type === 'party') root.innerHTML = partyHTML(overlay.which);
     if (overlay.type === 'notes') root.innerHTML = notesHTML();
+    if (overlay.type === 'setup') { root.innerHTML = setupHTML(); updateSetupStatus(); }
   }
   function openOverlay(type, extra = {}) { overlay = { type, ...extra }; renderOverlay(); }
   function closeOverlay() { overlay = null; renderOverlay(); }
@@ -497,7 +628,7 @@
   function switchMode(next, instant) {
     if (next === mode) return;
     mode = next;
-    if (overlay && overlay.type !== 'notes') closeOverlay();
+    if (overlay && overlay.type !== 'notes' && overlay.type !== 'setup') closeOverlay();
     curtainTimers.forEach(clearTimeout);
     const curtain = $('#curtain');
     curtain.classList.remove('run');
@@ -519,7 +650,7 @@
     renderKid('bedtime');
     renderMenu();
     renderSleep();
-    if (overlay && overlay.type !== 'notes') renderOverlay();
+    if (overlay && overlay.type !== 'notes' && overlay.type !== 'setup') renderOverlay();
   }
 
   /* ---------- preview bar (prototype only) ---------- */
@@ -539,7 +670,9 @@
         <select id="pb-clock">${PRETEND_TIMES.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>
       </label>
       <button data-action="reset">↺ Reset taps</button>
-      <button class="pb-notes" data-action="notes">✏️ Notes</button>`;
+      <button class="pb-notes" data-action="notes">✏️ Notes</button>
+      <button data-action="setup">⚙️ Setup</button>
+      <button data-action="toggle-bar">✕ Hide bar</button>`;
     $('#pb-clock').addEventListener('change', (e) => {
       pretendTime(e.target.value);
       manualMode = null;
@@ -632,6 +765,26 @@
         renderAll();
         break;
       }
+      case 'setup':
+        openOverlay('setup');
+        break;
+      case 'setup-save': {
+        const url = $('#setup-cal').value.trim();
+        store.set('calendarUrl', url);
+        if (!url) { cal = null; calError = ''; store.set('calendarCache', null); renderAll(); updateSetupStatus(); break; }
+        calError = '';
+        calBusy = false;
+        refreshCalendar();
+        updateSetupStatus();
+        break;
+      }
+      case 'fullscreen':
+        goFullscreen();
+        break;
+      case 'toggle-bar':
+        setBar(!document.body.classList.contains('bar-on'));
+        if (overlay && overlay.type === 'setup') renderOverlay();
+        break;
       case 'close':
         closeOverlay();
         if (mode) renderAll();
@@ -649,9 +802,74 @@
 
   /* ---------- go ---------- */
 
+  /* ---------- tablet: test bar, full screen, keep awake ---------- */
+
+  function setBar(on) {
+    document.body.classList.toggle('bar-on', on);
+    store.set('showBar', on);
+  }
+
+  function goFullscreen() {
+    const el = document.documentElement;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (req) Promise.resolve(req.call(el, { navigationUI: 'hide' })).catch(() => {});
+  }
+
+  // Long-press any clock to show or hide the test bar.
+  let pressTimer = null;
+  document.addEventListener('pointerdown', (e) => {
+    if (!e.target.closest('[data-clock]')) return;
+    pressTimer = setTimeout(() => {
+      pressTimer = null;
+      setBar(!document.body.classList.contains('bar-on'));
+    }, 900);
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((t) => document.addEventListener(t, () => {
+    clearTimeout(pressTimer);
+    pressTimer = null;
+  }));
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  // Keep the screen on while the board is showing.
+  let wakeLock = null;
+  async function keepAwake() {
+    if (!('wakeLock' in navigator) || wakeLock || document.visibilityState !== 'visible') return;
+    try {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    } catch (e) { /* not allowed right now; try again on the next tap */ }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    keepAwake();
+    refreshCalendar();
+  });
+  document.addEventListener('pointerup', keepAwake);
+
+  // A link with ?cal=... saves the calendar link on this device, then hides it from the address.
+  const params = new URLSearchParams(location.search);
+  if (params.get('cal')) {
+    store.set('calendarUrl', params.get('cal').trim());
+    history.replaceState(null, '', location.pathname);
+  }
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+  // Pick up new versions of the board once a night, while everyone sleeps.
+  const startedDay = dayKey(new Date());
+  setInterval(() => {
+    const d = new Date();
+    if (dayKey(d) !== startedDay && d.getHours() === 3 && !overlay) location.reload();
+  }, 5 * 60 * 1000);
+
+  document.body.classList.toggle('bar-on', store.get('showBar', false));
   buildPlannerShell();
   buildPreviewBar();
   tick();
   setInterval(tick, 1000);
   setInterval(driftAgainstBurnIn, 4 * 60 * 1000);
+  keepAwake();
+  if (calUrl()) refreshCalendar();
+  else openOverlay('setup');
+  setInterval(refreshCalendar, (D.settings.calendarRefreshMinutes || 5) * 60 * 1000);
 })();
