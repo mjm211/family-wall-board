@@ -441,10 +441,42 @@
     renderKid(which, kidId + ':' + taskId);
 
     const everyone = D.kids.every((k) => kidTasksDone(state, which, k.id));
+    if (nowDone && kidTasksDone(state, which, kidId)) songForFinish(which, kidId);
     if (!nowDone) sfx.undo();
     else if (everyone && !wasEveryone) celebrate(which);
     else if (kidTasksDone(state, which, kidId)) sfx.kidDone();
     else sfx.done();
+  }
+
+  /* ---------- songs on the Alexas ---------- */
+
+  // A Voice Monkey "routine trigger" starts an Alexa routine that plays the
+  // kid's song from Spotify. The key stays on this tablet, never in the code.
+  // Each kid's trigger ID can be changed in Setup; data.js has the starting one.
+  const songKey = () => store.get('songKey', '');
+  const songId = (kid) => (store.get('songIds', {})[kid.id] || kid.song || '').trim();
+  function saveSongSetup() {
+    store.set('songKey', $('#setup-song').value.trim());
+    const ids = {};
+    $$('[data-song-id]').forEach((el) => { ids[el.dataset.songId] = el.value.trim(); });
+    store.set('songIds', ids);
+  }
+  function playSong(kid) {
+    if (!songKey() || !songId(kid)) return false;
+    const url = 'https://api-v3.voicemonkey.io/trigger?token=' + encodeURIComponent(songKey()) +
+      '&device=' + encodeURIComponent(songId(kid));
+    // The answer can't be read from a web page, so this only sends it.
+    fetch(url, { mode: 'no-cors', cache: 'no-store' }).catch(() => {});
+    return true;
+  }
+  // Once per kid, per list, per day, so un-ticking and re-ticking doesn't replay it.
+  function songForFinish(which, kidId) {
+    if (!(D.settings.songAt || []).includes(which)) return;
+    const key = 'songs:' + dayKey(now());
+    const played = store.get(key, {});
+    if (played[which + ':' + kidId]) return;
+    const kid = D.kids.find((k) => k.id === kidId);
+    if (kid && playSong(kid)) { played[which + ':' + kidId] = true; store.set(key, played); }
   }
 
   function celebrate(which) {
@@ -586,6 +618,20 @@
         </label>
         <p class="hint">The web app link from the calendar script. It stays on this tablet only.</p>
         <p id="setup-status"></p>
+        <label><span>Alexa song key</span>
+          <input id="setup-song" type="text" autocomplete="off" spellcheck="false"
+                 placeholder="Voice Monkey API token" value="${esc(songKey())}">
+        </label>
+        <p class="hint">When a kid finishes their list, the Alexas play their song. Leave blank to turn it off. Stays on this tablet only.</p>
+        ${D.kids.map((k) => `
+        <div class="song-row">
+          <label><span>${esc(k.name)}'s trigger ID</span>
+            <input data-song-id="${k.id}" type="text" autocomplete="off" spellcheck="false" autocapitalize="off"
+                   placeholder="${esc(k.id)}-song" value="${esc(songId(k))}">
+          </label>
+          <button class="btn alt" data-action="song-test" data-kid="${k.id}">▶ Play</button>
+        </div>`).join('')}
+        <p id="song-status"></p>
         <footer>
           <button class="btn" data-action="setup-save">Save and check</button>
           ${standalone ? '' : '<button class="btn alt" data-action="fullscreen">⛶ Full screen</button>'}
@@ -776,6 +822,7 @@
         openOverlay('setup');
         break;
       case 'setup-save': {
+        saveSongSetup();
         const url = $('#setup-cal').value.trim();
         store.set('calendarUrl', url);
         if (!url) { cal = null; calError = ''; store.set('calendarCache', null); renderAll(); updateSetupStatus(); break; }
@@ -783,6 +830,14 @@
         calBusy = false;
         refreshCalendar();
         updateSetupStatus();
+        break;
+      }
+      case 'song-test': {
+        saveSongSetup();
+        const kid = D.kids.find((k) => k.id === a.kid);
+        $('#song-status').textContent = !songKey() ? 'Paste the Alexa song key first.'
+          : kid && playSong(kid) ? `Sent. ${kid.name}'s song should start on the Alexas in a few seconds.`
+          : 'Fill in the trigger ID first.';
         break;
       }
       case 'fullscreen':
@@ -855,10 +910,10 @@
 
   // A link with ?cal=... saves the calendar link on this device, then hides it from the address.
   const params = new URLSearchParams(location.search);
-  if (params.get('cal')) {
-    store.set('calendarUrl', params.get('cal').trim());
-    history.replaceState(null, '', location.pathname);
-  }
+  // ?song=... does the same for the Alexa song key.
+  if (params.get('cal')) store.set('calendarUrl', params.get('cal').trim());
+  if (params.get('song')) store.set('songKey', params.get('song').trim());
+  if (params.get('cal') || params.get('song')) history.replaceState(null, '', location.pathname);
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 

@@ -25,12 +25,16 @@ window.BOARD_DATA = {
     // A calendar event whose title contains this word counts as one of Mom's
     // shifts: the board then shows "Mom is at work" with the shift's hours.
     // Set to "" to turn this off.
-    momShiftWord: "PARC"
+    momShiftWord: "PARC",
+    // When a kid finishes their list, the Alexas play that kid's song (see
+    // "Songs on the Alexas" in the README). List the screens it happens on:
+    // ["morning", "bedtime"], ["morning"], or [] to turn it off.
+    songAt: ["morning", "bedtime"]
   },
 
   kids: [
-    { id: "briggs", name: "Briggs", character: "dragon", color: "#2b7de9", soft: "#e3efff", dark: "#174a94" },
-    { id: "lark",   name: "Lark",   character: "unicorn", color: "#e8458f", soft: "#ffe6f1", dark: "#a3245e" }
+    { id: "briggs", name: "Briggs", character: "dragon", song: "briggs-song-z4asm", color: "#2b7de9", soft: "#e3efff", dark: "#174a94" },
+    { id: "lark",   name: "Lark",   character: "unicorn", song: "lark-song-9e8m4", color: "#e8458f", soft: "#ffe6f1", dark: "#a3245e" }
   ],
 
   routines: {

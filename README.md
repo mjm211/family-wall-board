@@ -40,7 +40,7 @@ Long-press any clock for about a second to show or hide the test bar along the b
 - **Pretend it's** to change the time, so you can watch the board switch on its own.
 - **Reset taps** to clear the kid buttons, dinner votes and grocery ticks.
 - **Notes** for feedback on each screen.
-- **Setup** to change the calendar link, go full screen, or check that the calendar is connected.
+- **Setup** to change the calendar link or the Alexa song key, play a kid's song to test it, go full screen, or check that the calendar is connected.
 
 ## Things to tap
 
@@ -49,6 +49,22 @@ Long-press any clock for about a second to show or hide the test bar along the b
 - The red Vote chip next to a dinner, when a day has a vote set up in `data.js`.
 - At 6 p.m. and later, the screen turns warmer and dimmer.
 - The kids' breakfast and lunch box on Today slides away at 8:30 a.m.
+
+## Songs on the Alexas
+
+When a kid ticks the last button on their Morning or Bedtime list, the Alexas play that kid's song from Spotify, such as "Renegade" for Briggs. It plays once per list per day, so un-ticking and re-ticking doesn't start it again.
+
+A web page can't talk to an Alexa directly, so the board uses [Voice Monkey](https://voicemonkey.io), an Alexa skill with a free plan that lets a link start an Alexa routine. The routine does the playing, so it can use any speaker or speaker group, and any song or playlist Alexa can play from Spotify.
+
+Once, about ten minutes:
+
+1. In the **Alexa app**, make sure Spotify is linked: **More → Settings → Music & Podcasts**.
+2. In the Alexa app, search Skills for **Voice Monkey**, enable it and link your Amazon account.
+3. Go to [voicemonkey.io](https://voicemonkey.io), sign in with the same Amazon account, and add a **Routine Trigger** device for each kid (for example "Briggs Song" and "Lark Song"). Voice Monkey gives each one an ID like `briggs-song-z4asm`. Copy those IDs and your **API token** from the dashboard.
+4. Back in the Alexa app, if the two new devices haven't shown up, ask Alexa to "discover devices". Then make a routine for each kid: **More → Routines → +**. For **When this happens**, choose **Smart Home** and the kid's device. For **Add action**, choose **Music & Podcasts**, type the song (for example "Renegade"), pick **Spotify**, and under **From** pick a speaker or the "Everywhere" group.
+5. On the tablet, open **Setup**, paste the token into **Alexa song key**, check each kid's **trigger ID**, and tap **▶ Play** to try it. The IDs start out as the ones in `song` in `data.js`. You can also add `&song=` and the token to the tablet link, next to `?cal=`.
+
+To turn it off on Bedtime (or both lists), change `songAt` in `data.js`. To change a song, edit the routine in the Alexa app: nothing on the board changes.
 
 ## Changing what it shows
 
