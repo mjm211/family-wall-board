@@ -2,22 +2,25 @@
 
 A wall calendar for the family, built to run full screen on an Android tablet. It is a plain web page with no build step, installed on the tablet as a web app.
 
-The calendar comes from Google Calendar through a small script in your own Google account (see below). Meals, groceries and Mom's status are typed into `data.js` for now and are blank until filled in.
+The calendar comes from the family's iPhone (iCloud) calendar, through a small Google Apps Script that acts as a go-between (see below). Meals, groceries and Mom's status are typed into `data.js` for now and are blank until filled in.
 
 ## Connect the calendar (once, about five minutes)
 
-The board can't read Google Calendar directly, so a tiny Google Apps Script reads it for you and hands the board the next week of events. Your calendar stays private: only someone with the script's link can read it, and that link is kept on the tablet, never in this public code.
+A web page isn't allowed to read an iCloud calendar link directly, so a tiny Google Apps Script fetches it for the board and hands over the next week of events. Nothing moves into Google Calendar: Google only runs the script. The script's own link is kept on the tablet, never in this public code.
 
-1. On a computer, go to [script.google.com](https://script.google.com) signed in to the Google account that has the family calendar, and click **New project**.
-2. Delete what's in the editor and paste in everything from [`calendar-script/Code.gs`](calendar-script/Code.gs).
-3. Optional: to show only some calendars, put their names in `CALENDAR_NAMES`, for example `['Family']`. Left empty, it shows every calendar that is ticked in Google Calendar.
-4. Click **Deploy → New deployment**. Click the gear next to "Select type" and choose **Web app**. Set **Execute as: Me** and **Who has access: Anyone**. Click **Deploy**.
-5. Google asks you to authorize the script. Click through; if it says "Google hasn't verified this app", click **Advanced → Go to (project name)**. It is your own script, reading your own calendar.
-6. Copy the **Web app URL**. It looks like `https://script.google.com/macros/s/…/exec`.
+1. **Get the iCloud link.** On the iPhone, open Calendar, tap **Calendars**, tap the ⓘ next to the family calendar, make sure **Public Calendar** is on, tap **Share Link**, then **Copy**. Send it to yourself so you can paste it on a computer. It starts with `webcal://`.
+2. **Make the script.** On a computer, go to [script.google.com](https://script.google.com), signed in to any Google account, and click **New project**.
+3. Delete what's in the editor and paste in everything from [`calendar-script/Code.gs`](calendar-script/Code.gs).
+4. Paste the iCloud link between the brackets near the top, in quotes: `const ICLOUD_LINKS = ['webcal://p…-caldav.icloud.com/published/2/…'];` For more than one calendar, separate the links with commas.
+5. Click **Deploy → New deployment**. Click the gear next to "Select type" and choose **Web app**. Set **Execute as: Me** and **Who has access: Anyone**. Click **Deploy**.
+6. Google asks you to authorize the script. Click through. If it says "Google hasn't verified this app", click **Advanced → Go to (project name)**. It is your own script.
+7. Copy the **Web app URL**. It looks like `https://script.google.com/macros/s/…/exec`. This is the link the board uses.
 
-To check it, open that link in a browser: you should see your events as text.
+To check it, open the Web app URL in a browser. You should see your events as text. If something is wrong with the iCloud link, it shows up under `problems`.
 
 If you change the script later, use **Deploy → Manage deployments → Edit → Version: New version** so the link stays the same.
+
+The script handles repeating events, including ones that skip a date or had a single date moved. To include a Google calendar as well, put its name in `GOOGLE_CALENDAR_NAMES`.
 
 ## Set up the tablet
 
