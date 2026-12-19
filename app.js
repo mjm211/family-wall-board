@@ -72,7 +72,18 @@
   const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
   // One-off changes for a single date (D.dates["YYYY-MM-DD"]) win over the weekly plan.
   const dateKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  const dayData = (d) => Object.assign({}, D.week[d.getDay()] || {}, (D.dates || {})[dateKey(d)] || {});
+  // Changes typed on the board itself (tap a dinner) win over data.js:
+  //   a one-off for a date beats everything; "every Saturday" beats the weekly plan
+  //   in data.js but not a one-off date in data.js.
+  function dayData(d) {
+    const out = Object.assign({}, D.week[d.getDay()] || {});
+    const weekly = store.get('weekDinners', {})[d.getDay()];
+    if (weekly != null) out.dinner = weekly ? { dish: weekly, edited: true } : undefined;
+    Object.assign(out, (D.dates || {})[dateKey(d)] || {});
+    const once = store.get('dinnerEdits', {})[dateKey(d)];
+    if (once != null) out.dinner = once ? { dish: once, edited: true } : undefined;
+    return out;
+  }
   const longDate = (d) => `${MONTHS[d.getMonth()]} ${d.getDate()}`;
 
   function clockHTML(d) {
@@ -135,12 +146,27 @@
       .sort((a, b) => (b.allDay - a.allDay) || (a.allDay ? 0 : a.s - b.s));
   }
 
+  // Events added by tapping the board: { id, date: "YYYY-MM-DD", time: "HH:MM" or "", title }.
+  // They live on this tablet only. Calendar events can be hidden here, not changed.
+  const boardEvents = () => store.get('boardEvents', []);
+  const calKey = (e) => `${e.title || ''}|${e.start}`;
+  const atTime = (date, hhmm) => { const [h, m] = hhmm.split(':').map(Number); const x = new Date(date); x.setHours(h, m, 0, 0); return x; };
+
   function eventsFor(date) {
-    return calEventsOn(date).filter((e) => !isShift(e)).map((e) => ({
+    const hidden = store.get('hiddenEvents', {});
+    const fromCal = calEventsOn(date).filter((e) => !isShift(e) && !hidden[calKey(e)]).map((e) => ({
       allDay: !!e.allDay,
       time: e.allDay ? '' : e.s >= e.dayStart ? timeLabel(e.s) : 'til ' + timeLabel(e.e),
-      what: e.title || '(no title)'
+      what: e.title || '(no title)',
+      ref: 'cal:' + calKey(e),
+      at: e.allDay ? 0 : Math.max(e.s, e.dayStart)
     }));
+    const key = dayKey(date);
+    const mine = boardEvents().filter((b) => b.date === key).map((b) => {
+      const at = b.time ? atTime(date, b.time) : null;
+      return { allDay: !at, time: at ? timeLabel(at) : '', what: b.title, ref: 'board:' + b.id, at: at ? +at : 0 };
+    });
+    return fromCal.concat(mine).sort((a, b) => (b.allDay - a.allDay) || (a.at - b.at));
   }
 
   // Mom's status: typed in data.js wins, otherwise read from shift events.
@@ -181,6 +207,12 @@
   let overlay = null;    // { type, offset }
   let kidFoodAway = null;
   let curtainTimers = [];
+  // Overlays with a text box: they stay open when the screen changes, and close
+  // on their own after a few idle minutes so a forgotten one doesn't sit there.
+  const EDITS = ['dinner', 'event'];
+  const KEEP_OPEN = ['notes', 'setup', 'groceries', ...EDITS];
+  const IDLE_CLOSE_MS = 3 * 60 * 1000;
+  let lastTouch = Date.now();
 
   /* ---------- sound ---------- */
 
@@ -301,14 +333,19 @@
   function eventsHTML(events, emptyText) {
     if (!events.length) return `<p class="quiet">${emptyText}</p>`;
     // All-day events become coloured tags; timed ones keep their time.
+    // Each event can be tapped to change it (or hide it, if it came from the calendar).
+    const tap = (e) => `data-action="event" data-ref="${esc(e.ref)}"`;
     return `<ul class="events">${events.map((e) => (e.allDay
-      ? `<li class="allday"><span>${esc(e.what)}</span></li>`
-      : `<li><time>${esc(e.time)}</time><span>${esc(e.what)}</span></li>`)).join('')}</ul>`;
+      ? `<li class="allday" ${tap(e)}><span>${esc(e.what)}</span></li>`
+      : `<li ${tap(e)}><time>${esc(e.time)}</time><span>${esc(e.what)}</span></li>`)).join('')}</ul>`;
   }
 
+  // Items typed in on the board, on top of any in data.js.
+  const groceryList = () => store.get('groceryList', []);
   function groceryCount() {
     const checked = store.get('groceries', {});
-    return D.groceries.reduce((n, g) => n + g.items.filter((item) => !checked[item]).length, 0);
+    const all = groceryList().concat(...D.groceries.map((g) => g.items));
+    return all.filter((item) => !checked[item]).length;
   }
 
   function renderPlanner() {
@@ -341,10 +378,10 @@
         ${today.lunch ? `<p><b>Lunch</b>${esc(today.lunch)}</p>` : ''}
       </div></section>` : ''}
       <section class="block grow">
-        <h3>Today's plan</h3>
+        <h3>Today's plan <button class="add-btn" data-action="add-event" data-offset="0" aria-label="Add to today">＋</button></h3>
         ${eventsHTML(eventsFor(d), calUrl() ? 'Nothing on the calendar.' : 'Calendar not connected yet.')}
       </section>
-      ${tonight.text ? `<section class="block tonight">
+      ${tonight.text ? `<section class="block tonight tappable" data-action="dinner" data-offset="0">
         <h3>🍽️ Dinner tonight</h3>
         <p>${esc(tonight.text)}${tonight.vote ? ' <button class="chip-btn" data-action="vote" data-offset="0">Vote</button>' : ''}</p>
       </section>` : ''}`;
@@ -365,9 +402,9 @@
       const day = dayData(date);
       const label = dinnerLabel(date);
       dinners += `
-        <li class="dow-${date.getDay()}${i === 0 ? ' is-today' : ''}">
+        <li class="dow-${date.getDay()}${i === 0 ? ' is-today' : ''}" data-action="dinner" data-offset="${i}">
           <span class="d">${i === 0 ? 'Today' : DAYS_SHORT[date.getDay()]}</span>
-          <span class="dish">${esc(label.text)}</span>
+          <span class="dish">${label.text ? esc(label.text) : '<i class="add-hint">＋</i>'}</span>
           ${label.vote ? `<button class="chip-btn" data-action="vote" data-offset="${i}">Vote</button>` : ''}
         </li>`;
       if (i === 0) continue;
@@ -376,7 +413,7 @@
       const food = [day.breakfast ? `<b>B</b> ${esc(day.breakfast)}` : '', day.lunch ? `<b>L</b> ${esc(day.lunch)}` : '']
         .filter(Boolean).join('<br>');
       cards += `
-        <article class="day dow-${date.getDay()}">
+        <article class="day dow-${date.getDay()}" data-action="add-event" data-offset="${i}">
           <header>
             <h3>${i === 1 ? 'Tomorrow' : DAYS[date.getDay()]}<span>${date.getDate()}</span></h3>
             ${m ? `<span class="mom-icon" title="${m.text}">${m.icon}</span>` : ''}
@@ -502,11 +539,11 @@
     const tomorrow = dinnerLabel(addDays(d, 1));
 
     const body = !label.text
-      ? '<p class="menu-note">Not picked yet.</p>'
+      ? '<p class="menu-note tappable" data-action="dinner" data-offset="0">Not picked yet. Tap to add.</p>'
       : label.vote
       ? `<div class="menu-vs">${dinner.vote.map((o) => `<div><span class="menu-pic">${o.pic}</span><h1>${esc(o.name)}</h1></div>`).join('<em>or</em>')}</div>
          <button class="menu-vote" data-action="vote" data-offset="0">Kids, cast your vote</button>`
-      : `<h1 class="menu-dish">${esc(label.text)}</h1>
+      : `<h1 class="menu-dish tappable" data-action="dinner" data-offset="0">${esc(label.text)}</h1>
          ${label.note ? `<p class="menu-note">${esc(label.note)}</p>` : ''}`;
 
     $('#screen-menu').innerHTML = `
@@ -532,6 +569,12 @@
 
   function groceriesHTML() {
     const checked = store.get('groceries', {});
+    const mine = groceryList();
+    const someGot = mine.some((item) => checked[item]);
+    const myList = mine.length ? `<ul>${mine.map((item) => `
+        <li class="groc-row"><button class="groc-item ${checked[item] ? 'got' : ''}" data-action="grocery" data-item="${esc(item)}">
+          <span class="box">${checked[item] ? '✓' : ''}</span><span>${esc(item)}</span>
+        </button><button class="groc-del" data-action="grocery-del" data-item="${esc(item)}" aria-label="Remove ${esc(item)}">✕</button></li>`).join('')}</ul>` : '';
     const groups = D.groceries.map((g) => `
       <h3>${esc(g.group)}</h3>
       <ul>${g.items.map((item) => `
@@ -542,7 +585,12 @@
       <aside class="panel groceries">
         <header><div><h2>Grocery &amp; ingredients</h2><span>Weekly shopping · ${groceryCount()} to get</span></div>
           <button class="close" data-action="close" aria-label="Close">✕</button></header>
-        <div class="panel-body">${groups || '<p class="quiet">The list is empty.</p>'}</div>
+        <form class="groc-add" data-form="grocery-add">
+          <input id="groc-new" class="edit-input" type="text" enterkeyhint="done" autocomplete="off" placeholder="Add something…">
+          <button class="btn" type="submit">Add</button>
+        </form>
+        <div class="panel-body">${myList}${groups}${mine.length || groups ? '' : '<p class="quiet">The list is empty.</p>'}
+          ${someGot ? '<button class="btn alt groc-clear" data-action="grocery-clear">Clear ticked items</button>' : ''}</div>
       </aside>`;
   }
 
@@ -572,6 +620,139 @@
         <div class="vote-result">${result}</div>
         <button class="btn" data-action="close">Done</button>
       </div>`;
+  }
+
+  /* ---------- changing things by touch: dinners and events ---------- */
+
+  const dayName = (date) => {
+    const diff = Math.round((new Date(date.getFullYear(), date.getMonth(), date.getDate()) -
+      new Date(now().getFullYear(), now().getMonth(), now().getDate())) / 86400000);
+    return diff === 0 ? 'Today' : diff === 1 ? 'Tomorrow' : `${DAYS[date.getDay()]}, ${longDate(date)}`;
+  };
+  const fromKey = (key) => new Date(key + 'T00:00:00');
+
+  function dinnerEditHTML(offset) {
+    const date = addDays(now(), offset);
+    const key = dayKey(date);
+    const label = dinnerLabel(date);
+    const once = store.get('dinnerEdits', {})[key];
+    const weekly = store.get('weekDinners', {})[date.getDay()];
+    // What the day would show without this tablet's changes, to offer going back to it.
+    const undo = once != null ? 'Undo this change'
+      : weekly != null ? `Go back to the usual ${DAYS[date.getDay()]} dinner` : '';
+    return `
+      <form class="card edit-card" data-form="dinner" data-key="${key}" data-dow="${date.getDay()}">
+        <header><h2>🍽️ Dinner · ${esc(dayName(date))}</h2><button class="close" type="button" data-action="close" aria-label="Close">✕</button></header>
+        <input id="edit-dish" class="edit-input big" type="text" enterkeyhint="done" autocomplete="off"
+               placeholder="What's for dinner?" value="${label.vote ? '' : esc(label.text)}">
+        <label class="edit-check"><input type="checkbox" id="edit-every"> Every ${DAYS[date.getDay()]} from now on</label>
+        <footer>
+          <button class="btn" type="submit">Save</button>
+          ${undo ? `<button class="btn alt" type="button" data-action="dinner-undo">${undo}</button>` : ''}
+          <button class="btn alt" type="button" data-action="close">Cancel</button>
+        </footer>
+      </form>`;
+  }
+
+  function findEvent(ref) {
+    if (ref.startsWith('board:')) {
+      const b = boardEvents().find((x) => x.id === ref.slice(6));
+      return b && { mine: true, ...b };
+    }
+    const key = ref.slice(4);
+    const e = cal && cal.events.find((x) => calKey(x) === key);
+    return e && { mine: false, key, title: e.title || '(no title)', ...e };
+  }
+
+  function eventEditHTML({ ref, date }) {
+    const e = ref ? findEvent(ref) : { mine: true, date, time: '', title: '' };
+    if (!e) return '';
+    if (!e.mine) {
+      const s = new Date(e.start);
+      const when = e.allDay ? 'All day' : `${dayName(s)}, ${timeLabel(s)} to ${timeLabel(new Date(e.end))}`;
+      return `
+        <div class="card edit-card">
+          <header><h2>📅 ${esc(e.title)}</h2><button class="close" data-action="close" aria-label="Close">✕</button></header>
+          <p class="edit-when">${esc(when)}</p>
+          <p class="hint">This one comes from the iPhone calendar, so change it there. You can hide it from the board.</p>
+          <footer>
+            <button class="btn" data-action="event-hide" data-key="${esc(e.key)}">Hide it on the board</button>
+            <button class="btn alt" data-action="close">Close</button>
+          </footer>
+        </div>`;
+    }
+    return `
+      <form class="card edit-card" data-form="event" data-id="${esc(e.id || '')}">
+        <header><h2>📅 ${e.id ? 'Change' : 'Add to'} ${esc(dayName(fromKey(e.date)))}</h2><button class="close" type="button" data-action="close" aria-label="Close">✕</button></header>
+        <input id="edit-title" class="edit-input big" type="text" enterkeyhint="done" autocomplete="off"
+               placeholder="What's happening?" value="${esc(e.title)}">
+        <div class="edit-row">
+          <label><span>Day</span><input id="edit-date" class="edit-input" type="date" value="${esc(e.date)}"></label>
+          <label><span>Time <small>(leave blank for all day)</small></span><input id="edit-time" class="edit-input" type="time" value="${esc(e.time)}"></label>
+        </div>
+        <footer>
+          <button class="btn" type="submit">Save</button>
+          ${e.id ? '<button class="btn alt danger" type="button" data-action="event-delete">Delete</button>' : ''}
+          <button class="btn alt" type="button" data-action="close">Cancel</button>
+        </footer>
+      </form>`;
+  }
+
+  function saveForm(form) {
+    const f = form.dataset;
+    if (f.form === 'dinner') {
+      const dish = $('#edit-dish').value.trim();
+      if ($('#edit-every').checked) {
+        const weekly = store.get('weekDinners', {});
+        weekly[f.dow] = dish;
+        store.set('weekDinners', weekly);
+        // So the new usual dinner shows on this day too.
+        const edits = store.get('dinnerEdits', {});
+        delete edits[f.key];
+        store.set('dinnerEdits', edits);
+      } else {
+        const edits = store.get('dinnerEdits', {});
+        edits[f.key] = dish; // empty means "nothing planned" for that day
+        store.set('dinnerEdits', edits);
+      }
+    }
+    if (f.form === 'event') {
+      const title = $('#edit-title').value.trim();
+      const date = $('#edit-date').value;
+      if (!title || !date) { $(title ? '#edit-date' : '#edit-title').focus(); return; }
+      const list = boardEvents().filter((x) => x.id !== f.id);
+      list.push({ id: f.id || Date.now().toString(36), date, time: $('#edit-time').value, title });
+      store.set('boardEvents', list);
+    }
+    if (f.form === 'grocery-add') {
+      const input = $('#groc-new');
+      const item = input.value.trim();
+      if (item && !groceryList().includes(item)) {
+        store.set('groceryList', groceryList().concat(item));
+        const checked = store.get('groceries', {});
+        delete checked[item];
+        store.set('groceries', checked);
+      }
+      renderOverlay();
+      renderPlanner();
+      $('#groc-new').focus(); // ready for the next item
+      return;
+    }
+    sfx.pick();
+    closeOverlay();
+    renderAll();
+  }
+
+  // Drop board changes for days that have passed, so they don't pile up.
+  function tidyEdits() {
+    const cutoff = dayKey(addDays(new Date(), -2));
+    const edits = store.get('dinnerEdits', {});
+    Object.keys(edits).forEach((k) => { if (k < cutoff) delete edits[k]; });
+    store.set('dinnerEdits', edits);
+    store.set('boardEvents', boardEvents().filter((b) => b.date >= cutoff));
+    const hidden = store.get('hiddenEvents', {});
+    Object.keys(hidden).forEach((k) => { if (k.split('|').pop().slice(0, 10) < cutoff) delete hidden[k]; });
+    store.set('hiddenEvents', hidden);
   }
 
   function partyHTML(which) {
@@ -647,6 +828,7 @@
           <button class="btn alt" data-action="song-test" data-cd="${esc(c.id)}">▶ Play</button>
         </div>`).join('')}
         <p id="song-status"></p>
+        ${Object.keys(store.get('hiddenEvents', {})).length ? '<p class="hint">Some calendar events are hidden on the board. <button class="btn alt" data-action="unhide-events">Show them again</button></p>' : ''}
         <footer>
           <button class="btn" data-action="setup-save">Save and check</button>
           ${standalone ? '' : '<button class="btn alt" data-action="fullscreen">⛶ Full screen</button>'}
@@ -661,12 +843,21 @@
     if (!overlay) { root.className = ''; root.innerHTML = ''; return; }
     root.className = 'open ' + overlay.type;
     if (overlay.type === 'groceries') root.innerHTML = groceriesHTML();
+    if (overlay.type === 'dinner') root.innerHTML = dinnerEditHTML(overlay.offset);
+    if (overlay.type === 'event') root.innerHTML = eventEditHTML(overlay);
+    if (EDITS.includes(overlay.type)) root.classList.add('edit');
     if (overlay.type === 'vote') root.innerHTML = voteHTML(overlay.offset);
     if (overlay.type === 'party') root.innerHTML = partyHTML(overlay.which);
     if (overlay.type === 'notes') root.innerHTML = notesHTML();
     if (overlay.type === 'setup') { root.innerHTML = setupHTML(); updateSetupStatus(); }
   }
-  function openOverlay(type, extra = {}) { overlay = { type, ...extra }; renderOverlay(); }
+  function openOverlay(type, extra = {}) {
+    overlay = { type, ...extra };
+    renderOverlay();
+    // Put the cursor in the text box, so the keyboard comes up.
+    const input = $('#overlay-root .edit-input.big');
+    if (input) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
+  }
   function closeOverlay() { overlay = null; renderOverlay(); }
 
   async function sendNotes() {
@@ -696,7 +887,7 @@
   function switchMode(next, instant) {
     if (next === mode) return;
     mode = next;
-    if (overlay && overlay.type !== 'notes' && overlay.type !== 'setup') closeOverlay();
+    if (overlay && !KEEP_OPEN.includes(overlay.type)) closeOverlay();
     curtainTimers.forEach(clearTimeout);
     const curtain = $('#curtain');
     curtain.classList.remove('run');
@@ -718,7 +909,8 @@
     renderKid('bedtime');
     renderMenu();
     renderSleep();
-    if (overlay && overlay.type !== 'notes' && overlay.type !== 'setup') renderOverlay();
+    // Redraw only overlays without a text box, so typing isn't wiped every minute.
+    if (overlay && (overlay.type === 'vote' || overlay.type === 'party')) renderOverlay();
   }
 
   /* ---------- preview bar (prototype only) ---------- */
@@ -761,6 +953,10 @@
     const d = now();
     const html = clockHTML(d);
     $$('[data-clock]').forEach((el) => { if (el.innerHTML !== html) el.innerHTML = html; });
+    if (overlay && ['groceries', ...EDITS].includes(overlay.type) && Date.now() - lastTouch > IDLE_CLOSE_MS) {
+      closeOverlay();
+      renderAll();
+    }
     const minute = dayKey(d) + ' ' + mins(d);
     if (minute === lastMinute) return;
     const first = lastMinute === null && mode === null;
@@ -806,6 +1002,62 @@
         renderPlanner();
         break;
       }
+      case 'grocery-del': {
+        store.set('groceryList', groceryList().filter((x) => x !== a.item));
+        renderOverlay();
+        renderPlanner();
+        break;
+      }
+      case 'grocery-clear': {
+        const checked = store.get('groceries', {});
+        store.set('groceryList', groceryList().filter((x) => !checked[x]));
+        renderOverlay();
+        renderPlanner();
+        break;
+      }
+      case 'dinner':
+        openOverlay('dinner', { offset: Number(a.offset) });
+        break;
+      case 'dinner-undo': {
+        const f = el.closest('form').dataset;
+        const edits = store.get('dinnerEdits', {});
+        if (f.key in edits) delete edits[f.key];
+        else {
+          const weekly = store.get('weekDinners', {});
+          delete weekly[f.dow];
+          store.set('weekDinners', weekly);
+        }
+        store.set('dinnerEdits', edits);
+        closeOverlay();
+        renderAll();
+        break;
+      }
+      case 'add-event':
+        openOverlay('event', { date: dayKey(addDays(now(), Number(a.offset))) });
+        break;
+      case 'event':
+        if (findEvent(a.ref)) openOverlay('event', { ref: a.ref });
+        break;
+      case 'event-delete': {
+        const id = el.closest('form').dataset.id;
+        store.set('boardEvents', boardEvents().filter((x) => x.id !== id));
+        closeOverlay();
+        renderAll();
+        break;
+      }
+      case 'event-hide': {
+        const hidden = store.get('hiddenEvents', {});
+        hidden[a.key] = true;
+        store.set('hiddenEvents', hidden);
+        closeOverlay();
+        renderAll();
+        break;
+      }
+      case 'unhide-events':
+        store.set('hiddenEvents', {});
+        renderAll();
+        renderOverlay();
+        break;
       case 'vote':
         openOverlay('vote', { offset: Number(a.offset) });
         break;
@@ -877,6 +1129,16 @@
         if (mode) renderAll();
         break;
     }
+  });
+
+  // Save (or Add) from the keyboard's Enter key or the form's button.
+  document.addEventListener('submit', (e) => {
+    e.preventDefault();
+    saveForm(e.target);
+  });
+  ['pointerdown', 'keydown', 'input'].forEach((t) => document.addEventListener(t, () => { lastTouch = Date.now(); }, true));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && overlay) { closeOverlay(); renderAll(); }
   });
 
   document.addEventListener('input', (e) => {
@@ -967,6 +1229,7 @@
   }, 5 * 60 * 1000);
 
   document.body.classList.toggle('bar-on', store.get('showBar', false));
+  tidyEdits();
   buildPlannerShell();
   buildPreviewBar();
   tick();

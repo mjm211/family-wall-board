@@ -892,3 +892,81 @@ body[data-mode="sleep"] #preview-bar { opacity: .45; }
 @keyframes twinkle { 0%, 100% { opacity: .25; transform: scale(.5) rotate(0deg); } 50% { opacity: 1; transform: scale(1.15) rotate(20deg); } }
 @keyframes puff { 0% { opacity: 0; transform: translate(-4px, 4px) scale(.4); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(4px, -6px) scale(1.3); } }
 @media (prefers-reduced-motion: reduce) { .char-svg .puff, .char-svg .sparkles path { animation: none; } }
+
+/* ---------- changing things by touch ---------- */
+
+/* Things that open an editor when tapped. */
+.tappable, .dinners li, .events li[data-action] { cursor: pointer; }
+.tappable:active, .dinners li:active, .events li[data-action]:active { filter: brightness(.93); }
+.events li[data-action] { border-radius: .4rem; }
+.add-hint { font-style: normal; font-weight: 800; color: var(--muted); opacity: .45; }
+.add-btn {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--c-soft, #eef1f6);
+  color: var(--c-dark, var(--navy));
+  font-size: 1.2rem;
+  font-weight: 900;
+  line-height: 1;
+}
+/* Tap a day card's empty space to add to that day. */
+.day { position: relative; cursor: pointer; }
+.day::after {
+  content: "＋";
+  position: absolute;
+  right: .7rem;
+  bottom: .5rem;
+  font-size: 1.3rem;
+  font-weight: 900;
+  color: var(--c, var(--muted));
+  opacity: .5;
+}
+
+/* Editors sit near the top, so the on-screen keyboard doesn't cover them. */
+#overlay-root.edit { place-items: start center; padding-top: 2.5rem; }
+.edit-card { width: 40rem; text-align: left; }
+.edit-card header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+.edit-card h2 { font-size: 1.7rem; font-weight: 900; color: var(--navy); }
+.edit-card footer { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1.2rem; }
+.edit-card .hint { margin: .5rem 0; color: var(--muted); font-size: 1.05rem; }
+.edit-when { font-size: 1.3rem; font-weight: 700; color: var(--ink); }
+.edit-input {
+  width: 100%;
+  padding: .7rem .9rem;
+  border: 2px solid var(--line);
+  border-radius: .7rem;
+  background: #fff;
+  font: inherit;
+  font-size: 1.15rem;
+  color: var(--ink);
+  -webkit-user-select: text;
+  user-select: text;
+}
+.edit-input.big { font-size: 1.6rem; font-weight: 700; }
+.edit-input:focus { outline: none; border-color: var(--blue); }
+.edit-row { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; margin-top: .9rem; }
+.edit-row span { display: block; margin-bottom: .3rem; font-weight: 800; color: var(--navy); }
+.edit-row small { font-weight: 600; color: var(--muted); }
+.edit-check { display: flex; align-items: center; gap: .6rem; margin-top: .9rem; font-size: 1.15rem; font-weight: 700; color: var(--ink); }
+.edit-check input { width: 1.5rem; height: 1.5rem; accent-color: var(--navy); }
+.btn.danger { color: #b02a2a; }
+
+.groc-add { display: flex; gap: .6rem; padding: .9rem 1.3rem .3rem; }
+.groc-add .btn { padding: .6rem 1.4rem; background: var(--green-dark); }
+.groc-row { display: flex; align-items: center; }
+.groc-row .groc-item { flex: 1; }
+.groc-del {
+  flex: none;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  color: var(--muted);
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+.groc-clear { margin-top: 1rem; font-size: 1.05rem; padding: .5rem 1.4rem; }

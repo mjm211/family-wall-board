@@ -45,7 +45,10 @@ Long-press any clock for about a second to show or hide the test bar along the b
 ## Things to tap
 
 - Kid buttons on the Morning and Bedtime screens. Finish both sides for the celebration.
-- The Groceries button on the Planner.
+- **Any dinner** (in "Dinner this week", "Dinner tonight" or the Menu screen) to type in something else. It changes that day only, or tick "Every Saturday from now on" to change the usual dinner. Open it again to undo.
+- **＋ next to Today's plan, or any day card**, to add something to that day. Leave the time blank for all day. Tap it later to change or delete it.
+- **An event from the iPhone calendar** to hide it on the board (say it was cancelled). The board can't change the iPhone calendar itself. Setup has "Show them again".
+- The Groceries button on the Planner. Type in the box to add, tap to tick off, ✕ to remove, and "Clear ticked items" after the shop.
 - The red Vote chip next to a dinner, when a day has a vote set up in `data.js`.
 - At 6 p.m. and later, the screen turns warmer and dimmer.
 - The kids' breakfast and lunch box on Today slides away at 8:30 a.m.
@@ -76,4 +79,4 @@ To use real photos, put them in the `photos` folder and list their file names un
 
 ## Not built yet
 
-The voice connector, meals and groceries from a shared list, and sign-in come later. Taps are saved only on the device they were made on.
+The voice connector, meals and groceries from a shared list, and sign-in come later. Taps and anything typed on the board are saved only on the device they were made on: a change typed on the tablet beats `data.js` for that day, and days that have passed are cleared away on their own.
