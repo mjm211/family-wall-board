@@ -550,6 +550,7 @@
          ${label.note ? `<p class="menu-note">${esc(label.note)}</p>` : ''}`;
 
     $('#screen-menu').innerHTML = `
+      <div class="clock menu-clock" data-clock>${clockHTML(d)}</div>
       <div class="menu-card">
         <div class="menu-orn">✦ &nbsp; ✦ &nbsp; ✦</div>
         <div class="menu-eyebrow">Tonight's Dinner</div>
