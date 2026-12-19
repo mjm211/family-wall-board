@@ -540,6 +540,7 @@ body.evening #stage { filter: brightness(.84) saturate(1.05); }
   box-shadow: 0 1rem 3rem rgba(0, 0, 0, .45);
   font-family: Georgia, "Times New Roman", serif;
 }
+.menu-clock { position: absolute; top: 1rem; right: 1.6rem; color: #fbf5e6; }
 .menu-orn { color: #c9a15a; font-size: 1.2rem; }
 .menu-eyebrow {
   margin-top: .5rem;
