@@ -210,7 +210,7 @@
   // Overlays with a text box: they stay open when the screen changes, and close
   // on their own after a few idle minutes so a forgotten one doesn't sit there.
   const EDITS = ['dinner', 'event'];
-  const KEEP_OPEN = ['notes', 'setup', 'groceries', ...EDITS];
+  const KEEP_OPEN = ['notes', 'setup', 'groceries', 'recipes', ...EDITS];
   const IDLE_CLOSE_MS = 3 * 60 * 1000;
   let lastTouch = Date.now();
 
@@ -296,6 +296,9 @@
           <figure class="photo" id="p-photo"></figure>
           <button class="groc-btn" data-action="groceries">
             <span class="groc-icon">🛒</span><span>Groceries</span><span class="groc-count" id="p-groc-count"></span>
+          </button>
+          <button class="recipe-btn" data-action="recipes">
+            <span class="groc-icon">📖</span><span>Recipe Portal</span>
           </button>
         </aside>
       </div>`;
@@ -555,14 +558,167 @@
         ${body}
         <div class="menu-rule"></div>
         <footer>
-          ${dinner && dinner.recipe ? `<a href="${esc(dinner.recipe)}" target="_blank" rel="noopener">Recipe for the grown-ups ›</a>` : '<span></span>'}
+          ${dinner && dinner.recipe ? `<a href="${esc(dinner.recipe)}" target="_blank" rel="noopener">Recipe for the grown-ups ›</a>`
+            : recipes().length ? '<button class="menu-recipes" data-action="recipes">📖 Recipe Portal ›</button>' : '<span></span>'}
           <span>${tomorrow.text ? `Tomorrow: ${esc(tomorrow.text)}` : ''}</span>
         </footer>
+
       </div>`;
   }
 
   function renderSleep() {
     $('#screen-sleep').innerHTML = `<div class="sleep-clock" data-clock>${clockHTML(now())}</div>`;
+  }
+
+  /* ---------- recipe portal ---------- */
+
+  // Recipes live in data.js (D.recipes). Each ingredient is a line of text; a number
+  // at the start ("1 1/2 cups", "½ tsp", "2-3 cloves") is scaled by the servings toggle.
+  const recipes = () => D.recipes || [];
+  const SERVINGS = [[0.5, '½'], [1, '1'], [2, '2'], [3, '3']];
+  const VULGAR = { '¼': 1 / 4, '½': 1 / 2, '¾': 3 / 4, '⅓': 1 / 3, '⅔': 2 / 3, '⅛': 1 / 8, '⅜': 3 / 8, '⅝': 5 / 8, '⅞': 7 / 8 };
+  const NICE = [[0, ''], [1 / 8, '⅛'], [1 / 4, '¼'], [1 / 3, '⅓'], [3 / 8, '⅜'], [1 / 2, '½'], [5 / 8, '⅝'], [2 / 3, '⅔'], [3 / 4, '¾'], [7 / 8, '⅞'], [1, '']];
+  // Words that change between one and more than one ("1 can" / "2 cans").
+  const PLURALS = {
+    cup: 'cups', can: 'cans', clove: 'cloves', pound: 'pounds', ounce: 'ounces', tablespoon: 'tablespoons',
+    teaspoon: 'teaspoons', pinch: 'pinches', jar: 'jars', package: 'packages', packet: 'packets', bunch: 'bunches',
+    head: 'heads', stalk: 'stalks', slice: 'slices', sprig: 'sprigs', bottle: 'bottles', block: 'blocks',
+    onion: 'onions', carrot: 'carrots', lime: 'limes', lemon: 'lemons', tomato: 'tomatoes', potato: 'potatoes',
+    pepper: 'peppers', jalapeño: 'jalapeños', jalapeno: 'jalapenos', poblano: 'poblanos', chipotle: 'chipotles', avocado: 'avocados', leaf: 'leaves', egg: 'eggs', dash: 'dashes'
+  };
+  const SINGULARS = Object.fromEntries(Object.entries(PLURALS).map(([a, b]) => [b, a]));
+
+  const NUM = '(\\d+\\s+\\d+\\/\\d+|\\d+\\s*[¼½¾⅓⅔⅛⅜⅝⅞]|\\d+\\/\\d+|\\d*\\.\\d+|\\d+|[¼½¾⅓⅔⅛⅜⅝⅞])';
+  const AMOUNT = new RegExp('^' + NUM + '(?:\\s*(?:-|–|to)\\s*' + NUM + ')?(?=\\s|$)');
+  function readNum(t) {
+    t = t.trim();
+    let m;
+    if ((m = t.match(/^(\d+)\s+(\d+)\/(\d+)$/))) return +m[1] + m[2] / m[3];
+    if ((m = t.match(/^(\d+)\s*([¼½¾⅓⅔⅛⅜⅝⅞])$/))) return +m[1] + VULGAR[m[2]];
+    if ((m = t.match(/^(\d+)\/(\d+)$/))) return m[1] / m[2];
+    if (VULGAR[t]) return VULGAR[t];
+    return parseFloat(t);
+  }
+  // 1.5 → "1½", 0.375 → "⅜", 2.333 → "2⅓"
+  function niceNum(n) {
+    let whole = Math.floor(n);
+    const frac = n - whole;
+    let best = NICE[0];
+    for (const f of NICE) if (Math.abs(f[0] - frac) < Math.abs(best[0] - frac)) best = f;
+    if (best[0] === 1) { whole += 1; best = NICE[0]; }
+    if (!whole && !best[1]) return n > 0 ? '⅛' : '0';
+    return (whole ? String(whole) : '') + best[1];
+  }
+  // "1 1/2 cups kidney beans" at 2 servings → { amount: "3", rest: "cups kidney beans" }
+  function scaleLine(line, factor) {
+    const text = String(line).trim();
+    const m = text.match(AMOUNT);
+    if (!m) return { amount: '', rest: text };
+    const a = readNum(m[1]) * factor;
+    const b = m[2] ? readNum(m[2]) * factor : null;
+    const big = (b ?? a) > 1;
+    // Make the first counted word agree ("1 red bell pepper" → "2 red bell peppers"),
+    // looking only at the first three words, before any comma or bracket.
+    let seen = 0;
+    let done = false;
+    const rest = text.slice(m[0].length).trim().replace(/[,(].*$|[A-Za-zñé']+/g, (w) => {
+      if (done || /^[,(]/.test(w) || seen++ >= 3) { done = true; return w; }
+      const low = w.toLowerCase();
+      if (!PLURALS[low] && !SINGULARS[low]) return w;
+      done = true;
+      return (big ? PLURALS[low] : SINGULARS[low]) || w;
+    });
+    return { amount: niceNum(a) + (b != null ? '–' + niceNum(b) : ''), rest };
+  }
+
+  function recipeListHTML() {
+    const list = recipes();
+    const count = (r) => (r.ingredients || []).filter((x) => typeof x === 'string').length;
+    const cards = list.length ? list.map((r, i) => `
+      <button class="rolo-card" data-action="recipe-open" data-recipe="${i}">
+        <span class="rolo-tab">${esc((r.name || '?').trim().charAt(0).toUpperCase())}</span>
+        <span class="rolo-pic">${r.pic || '🍲'}</span>
+        <span class="rolo-text">
+          <span class="rolo-name">${esc(r.name)}</span>
+          <span class="rolo-meta">${[r.time, count(r) ? count(r) + (count(r) === 1 ? ' ingredient' : ' ingredients') : ''].filter(Boolean).map(esc).join(' · ')}</span>
+        </span>
+      </button>`).join('') : '<p class="rolo-empty">No recipes yet.</p>';
+    return `
+      <div class="recipes-wrap portal">
+        <header class="recipes-head">
+          <h2>📖 Recipe Portal</h2>
+          <span class="recipes-sub">${list.length} ${list.length === 1 ? 'recipe' : 'recipes'} · scroll, then tap one</span>
+          <button class="close" data-action="close" aria-label="Close">✕</button>
+        </header>
+        <div class="rolo">
+          <div class="rolo-ghosts"><i></i><i></i><i></i><i></i></div>
+          <span class="rolo-knob l"></span><span class="rolo-knob r"></span>
+          <div class="rolo-drum" id="rolo-drum">${cards}</div>
+          <div class="rolo-glass"></div>
+        </div>
+      </div>`;
+  }
+
+  // Ingredients can be grouped: an entry { group: "For the topping" } starts a group.
+  function recipeHTML(idx) {
+    const r = recipes()[idx];
+    if (!r) return recipeListHTML();
+    const factor = store.get('recipeServings', {})[r.name] || 1;
+    const ing = (r.ingredients || []).map((line) => {
+      if (line && typeof line === 'object') return `<li class="ing-group">${esc(line.group)}</li>`;
+      const s = scaleLine(line, factor);
+      return `<li><b>${esc(s.amount)}</b><span>${esc(s.rest)}</span></li>`;
+    }).join('');
+    const steps = (r.steps || []).map((st) => `<li><p>${esc(st)}</p></li>`).join('');
+    return `
+      <div class="recipes-wrap open-recipe">
+        <header class="recipes-head">
+          <button class="back-btn" data-action="recipes">‹ All recipes</button>
+          <h2><span class="rh-pic">${r.pic || '🍲'}</span>${esc(r.name)}</h2>
+          <div class="servings" role="group" aria-label="Servings">
+            <span>Servings</span>
+            ${SERVINGS.map(([f, label]) => `<button class="${f === factor ? 'on' : ''}" data-action="recipe-serve" data-recipe="${idx}" data-factor="${f}">${label}</button>`).join('')}
+          </div>
+          <button class="close" data-action="close" aria-label="Close">✕</button>
+        </header>
+        <div class="recipe-split">
+          <section class="recipe-ing">
+            <h3>Ingredients</h3>
+            <ul>${ing}</ul>
+          </section>
+          <section class="recipe-steps">
+            <h3>Instructions</h3>
+            <ol>${steps}</ol>
+            ${r.notes && r.notes.length ? `<div class="recipe-note"><h3>Notes</h3><ul>${[].concat(r.notes).map((n) => `<li>${esc(n)}</li>`).join('')}</ul></div>` : ''}
+          </section>
+        </div>
+      </div>`;
+  }
+
+  // The Rolodex: cards tip back as they scroll away from the middle, like a drum turning.
+  function spinRolodex() {
+    const drum = $('#rolo-drum');
+    if (!drum) return;
+    const box = drum.getBoundingClientRect();
+    const mid = box.top + box.height / 2;
+    $$('.rolo-card', drum).forEach((c) => {
+      const r = c.getBoundingClientRect();
+      const off = Math.max(-1.3, Math.min(1.3, (r.top + r.height / 2 - mid) / (box.height / 2)));
+      c.style.transform = `rotateX(${(-off * 55).toFixed(1)}deg) scale(${(1 - Math.abs(off) * 0.1).toFixed(3)})`;
+      c.style.opacity = Math.max(0.15, 1 - Math.abs(off) * 0.7).toFixed(2);
+      c.classList.toggle('front', Math.abs(off) < 0.2);
+    });
+  }
+  function setupRolodex() {
+    const drum = $('#rolo-drum');
+    if (!drum) return;
+    drum.addEventListener('scroll', () => requestAnimationFrame(spinRolodex), { passive: true });
+    // Room above and below, so the first and last cards can reach the middle.
+    const first = $('.rolo-card', drum);
+    if (first) drum.style.paddingBlock = Math.max(0, (drum.clientHeight - first.offsetHeight) / 2) + 'px';
+    const card = $$('.rolo-card', drum)[store.get('recipeLast', 0)];
+    if (card) drum.scrollTop = card.offsetTop - (drum.clientHeight - card.offsetHeight) / 2;
+    spinRolodex();
   }
 
   /* ---------- overlays: groceries, vote, party, notes ---------- */
@@ -850,6 +1006,10 @@
     if (overlay.type === 'party') root.innerHTML = partyHTML(overlay.which);
     if (overlay.type === 'notes') root.innerHTML = notesHTML();
     if (overlay.type === 'setup') { root.innerHTML = setupHTML(); updateSetupStatus(); }
+    if (overlay.type === 'recipes') {
+      root.innerHTML = overlay.recipe == null ? recipeListHTML() : recipeHTML(overlay.recipe);
+      setupRolodex();
+    }
   }
   function openOverlay(type, extra = {}) {
     overlay = { type, ...extra };
@@ -994,6 +1154,24 @@
       case 'groceries':
         openOverlay('groceries');
         break;
+      case 'recipes':
+        openOverlay('recipes');
+        break;
+      case 'recipe-open':
+        store.set('recipeLast', +a.recipe);
+        openOverlay('recipes', { recipe: +a.recipe });
+        break;
+      case 'recipe-serve': {
+        const r = recipes()[+a.recipe];
+        const all = store.get('recipeServings', {});
+        all[r.name] = +a.factor;
+        store.set('recipeServings', all);
+        const keep = ($('#overlay-root .recipe-ing') || {}).scrollTop || 0;
+        renderOverlay();
+        const again = $('#overlay-root .recipe-ing');
+        if (again) again.scrollTop = keep;
+        break;
+      }
       case 'grocery': {
         const checked = store.get('groceries', {});
         checked[a.item] = !checked[a.item];
