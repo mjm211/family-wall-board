@@ -2,8 +2,8 @@
   Family Wall Board: settings and the parts that are not on the calendar yet.
 
   Calendar events come from the calendar link (see the README). Meals,
-  groceries and Mom's status are typed in here for now, and later the
-  voice connector will fill them in instead.
+  groceries and Mom's status are typed in here, and can also be changed by
+  tapping them on the board (that change is kept on the tablet and wins).
 */
 window.BOARD_DATA = {
   settings: {
