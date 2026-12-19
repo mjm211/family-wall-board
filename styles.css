@@ -572,7 +572,8 @@ body.evening #stage { filter: brightness(.84) saturate(1.05); }
   font-size: 1.15rem;
   color: #8a6a4a;
 }
-.menu-card a { color: #8a3324; font-weight: 700; }
+.menu-card a, .menu-recipes { color: #8a3324; font-weight: 700; font-size: 1.15rem; font-family: inherit; }
+.menu-recipes { padding: .3rem .9rem; margin: -.3rem -.9rem; border-radius: 2rem; background: rgba(138, 51, 36, .08); }
 
 /* ---------- sleep ---------- */
 
@@ -970,3 +971,227 @@ body[data-mode="sleep"] #preview-bar { opacity: .45; }
   font-weight: 800;
 }
 .groc-clear { margin-top: 1rem; font-size: 1.05rem; padding: .5rem 1.4rem; }
+
+/* ---------- recipe portal ---------- */
+
+.recipe-btn {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .65rem .9rem;
+  border-radius: .9rem;
+  background: linear-gradient(135deg, #f0702a, #b23a17);
+  color: #fff;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+#overlay-root.recipes { place-items: stretch; background: rgba(40, 20, 8, .55); }
+.recipes-wrap {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin: 1.2rem;
+  border-radius: 1.6rem;
+  background: #fbf4e9;
+  box-shadow: 0 1rem 3rem rgba(0, 0, 0, .35);
+  overflow: hidden;
+  animation: card-in .3s ease;
+}
+.recipes-head {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  padding: 1rem 1.4rem;
+  background: linear-gradient(135deg, #f0702a, #b23a17);
+  color: #fff;
+}
+.recipes-head h2 { display: flex; align-items: center; gap: .6rem; font-size: 1.9rem; font-weight: 900; }
+.recipes-head .close { margin-left: auto; background: rgba(255, 255, 255, .22); color: #fff; }
+.recipes-sub { font-weight: 700; opacity: .85; }
+.rh-pic { font-size: 2.2rem; }
+.back-btn {
+  flex: none;
+  padding: .5rem 1.1rem;
+  border-radius: 2rem;
+  background: rgba(255, 255, 255, .22);
+  color: #fff;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+/* The Rolodex drum */
+.rolo { position: relative; flex: 1; min-height: 0; display: grid; place-items: stretch center; }
+.rolo::before {
+  /* the metal rod the cards hang on */
+  content: '';
+  position: absolute;
+  left: 0; right: 0; top: 50%;
+  height: .7rem;
+  margin-top: -.35rem;
+  background: linear-gradient(#d9d2c6, #8d8579 60%, #6c655b);
+  box-shadow: 0 .2rem .4rem rgba(0, 0, 0, .25);
+}
+.rolo-drum {
+  position: relative;
+  z-index: 1;
+  width: min(46rem, 80%);
+  height: 100%;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  perspective: 50rem;
+  scrollbar-width: none;
+}
+.rolo-drum::-webkit-scrollbar { display: none; }
+.rolo-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1.4rem;
+  width: 100%;
+  height: 10rem;
+  margin: .6rem 0;
+  padding: 1.4rem 2rem 1rem;
+  text-align: left;
+  border-radius: .9rem;
+  background: #fffdf7;
+  border-top: .4rem solid #e8564a;
+  box-shadow: 0 .5rem 1.4rem rgba(70, 40, 10, .22);
+  scroll-snap-align: center;
+  transform-origin: center;
+  transition: box-shadow .2s;
+  backface-visibility: hidden;
+}
+.rolo-card.front { box-shadow: 0 .8rem 2.2rem rgba(70, 40, 10, .35); }
+.rolo-tab {
+  position: absolute;
+  top: -1.9rem;
+  right: 2rem;
+  width: 3.4rem;
+  height: 1.6rem;
+  border-radius: .5rem .5rem 0 0;
+  background: #e8564a;
+  color: #fff;
+  font-weight: 900;
+  text-align: center;
+  line-height: 1.6rem;
+}
+.rolo-pic { font-size: 4.2rem; }
+.rolo-text { display: flex; flex-direction: column; gap: .3rem; }
+.rolo-name { font-family: Georgia, "Times New Roman", serif; font-size: 2.2rem; font-weight: 700; color: var(--ink); }
+.rolo-meta { color: var(--muted); font-size: 1.1rem; font-weight: 700; }
+.rolo-empty { align-self: center; font-size: 1.4rem; color: var(--muted); }
+/* Cards further round the drum, behind the scrolling ones, so it always looks full */
+.rolo-ghosts { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; perspective: 50rem; }
+.rolo-ghosts i {
+  grid-area: 1 / 1;
+  width: min(46rem, 80%);
+  height: 10rem;
+  border-radius: .9rem;
+  background: #f3eadb;
+  border-top: .4rem solid #e9a79f;
+  box-shadow: 0 .3rem 1rem rgba(70, 40, 10, .15);
+}
+.rolo-ghosts i:nth-child(1) { transform: translateY(-14rem) rotateX(62deg) scale(.86); opacity: .55; }
+.rolo-ghosts i:nth-child(2) { transform: translateY(-8rem) rotateX(38deg) scale(.93); opacity: .8; }
+.rolo-ghosts i:nth-child(3) { transform: translateY(8rem) rotateX(-38deg) scale(.93); opacity: .8; }
+.rolo-ghosts i:nth-child(4) { transform: translateY(14rem) rotateX(-62deg) scale(.86); opacity: .55; }
+.rolo-knob {
+  position: absolute;
+  top: 50%;
+  width: 3.2rem;
+  height: 3.2rem;
+  margin-top: -1.6rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff, #b9b0a3 45%, #6c655b);
+  box-shadow: 0 .3rem .6rem rgba(0, 0, 0, .3);
+  z-index: 2;
+}
+.rolo-knob.l { left: calc(50% - min(23rem, 40%) - 3.6rem); }
+.rolo-knob.r { right: calc(50% - min(23rem, 40%) - 3.6rem); }
+.rolo-glass {
+  /* fade the cards at the top and bottom of the drum */
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(#fbf4e9, rgba(251, 244, 233, 0) 25%, rgba(251, 244, 233, 0) 75%, #fbf4e9);
+}
+
+/* An open recipe: ingredients on the left, steps on the right */
+.recipes-wrap.open-recipe { flex: 1; }
+.servings {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  margin-left: auto;
+  padding: .3rem .35rem .3rem 1rem;
+  border-radius: 2rem;
+  background: rgba(0, 0, 0, .18);
+}
+.servings span { margin-right: .4rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; font-size: .9rem; }
+.servings button {
+  min-width: 3.2rem;
+  height: 2.8rem;
+  border-radius: 2rem;
+  color: #fff;
+  font-size: 1.4rem;
+  font-weight: 900;
+}
+.servings button.on { background: #fff; color: #b23a17; }
+.servings + .close { margin-left: 0; }
+.recipe-split {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+.recipe-split section { min-height: 0; overflow-y: auto; padding: 1.4rem 2rem 2rem; }
+.recipe-split h3 {
+  margin-bottom: .8rem;
+  font-size: 1rem;
+  font-weight: 900;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #b23a17;
+}
+.recipe-ing { background: #fffdf7; border-right: .15rem dashed #e7d9c3; }
+.recipe-ing li {
+  display: flex;
+  gap: .8rem;
+  padding: .55rem 0;
+  font-size: 1.35rem;
+  line-height: 1.3;
+  border-bottom: 1px solid #f1e8da;
+}
+.recipe-ing li b { flex: none; min-width: 4.4rem; color: #b23a17; font-weight: 900; }
+.recipe-ing li.ing-group {
+  margin-top: 1rem;
+  border: 0;
+  font-size: .95rem;
+  font-weight: 900;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.recipe-steps ol { counter-reset: step; }
+.recipe-steps li {
+  display: flex;
+  gap: 1rem;
+  padding: .7rem 0;
+  font-size: 1.4rem;
+  line-height: 1.45;
+}
+.recipe-steps li::before {
+  counter-increment: step;
+  content: counter(step);
+  flex: none;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  background: #f0702a;
+  color: #fff;
+  font-weight: 900;
+  text-align: center;
+  line-height: 2.4rem;
+}
+.recipe-note { margin-top: 1rem; padding: 1rem 1.2rem; border-radius: .8rem; background: #fdeede; font-size: 1.15rem; }

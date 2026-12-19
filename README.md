@@ -49,6 +49,7 @@ Long-press any clock for about a second to show or hide the test bar along the b
 - **＋ next to Today's plan, or any day card**, to add something to that day. Leave the time blank for all day. Tap it later to change or delete it.
 - **An event from the iPhone calendar** to hide it on the board (say it was cancelled). The board can't change the iPhone calendar itself. Setup has "Show them again".
 - The Groceries button on the Planner. Type in the box to add, tap to tick off, ✕ to remove, and "Clear ticked items" after the shop.
+- **Recipe Portal**, under Groceries on the Planner (and on the Menu screen). Scroll the Rolodex and tap a card: ingredients on the left, steps on the right. The Servings buttons (½, 1, 2, 3) scale the ingredient amounts; the board remembers the last choice for each recipe. Recipes are typed into `recipes` in `data.js`, with amounts for one batch.
 - The red Vote chip next to a dinner, when a day has a vote set up in `data.js`.
 - At 6 p.m. and later, the screen turns warmer and dimmer.
 - The kids' breakfast and lunch box on Today slides away at 8:30 a.m.

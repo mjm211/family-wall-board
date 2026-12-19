@@ -78,6 +78,63 @@ window.BOARD_DATA = {
 
   groceries: [],
 
+  // The Recipe Portal (button under Groceries). Each recipe is one card in the Rolodex.
+  // Write ingredient amounts for 1 serving (one normal batch); the board scales them
+  // for ½, 2 and 3. A number at the start of a line is scaled ("1 1/2 cups beans",
+  // "½ tsp salt", "2-3 cloves garlic"); a line with no number ("Salt to taste") is not.
+  // { group: "For the topping" } starts a group of ingredients. Steps are not scaled,
+  // so keep amounts out of the steps.
+  //   { name: "Chili", pic: "🌶️", time: "1 hour",
+  //     ingredients: ["1 onion, diced", "2 cans kidney beans", ...],
+  //     steps: ["Fry the onion until soft.", ...],
+  //     notes: ["Optional tips shown under the steps."] }
+  recipes: [
+    {
+      name: "Impossible Chipotle Chili", pic: "🌶️", time: "About 3 hours, mostly hands-off",
+      ingredients: [
+        { group: "Base" },
+        "12 oz Impossible Beef",
+        "1 onion, diced (goes in raw)",
+        "1 red bell pepper",
+        "1 poblano",
+        "1 whole head of garlic",
+        "1 jalapeño, diced",
+        "Olive oil, for roasting",
+        { group: "Spices" },
+        "3 Tbsp dark chili powder",
+        "1 Tbsp adobo seasoning",
+        "1 Tbsp Lawry's seasoned salt",
+        "1 Tbsp smoked paprika",
+        "1/2 Tbsp black pepper",
+        "1/2 tsp red pepper flakes",
+        { group: "Pot" },
+        "20 to 28 oz crushed tomatoes (fire-roasted works great)",
+        "1 can (7 oz) chipotles in adobo, whole can",
+        "1 cup water",
+        "1/2 cup rolled oats (thickener)",
+        "2 cans kidney beans, drained",
+        "1 can black beans, drained",
+        "1 Tbsp red wine vinegar"
+      ],
+      steps: [
+        "Roast the bell pepper, poblano, and whole garlic head (drizzled with olive oil) at 425F for about 25 minutes. Chop the peppers and squeeze out the garlic.",
+        "Prep the chipotles: leave 2 peppers seeds-in, deseed the rest, chop. Keep the adobo sauce.",
+        "In a stainless pot over high heat, sear the Impossible Beef, onion, and jalapeño until browned and a fond builds on the bottom.",
+        "Add all the spices and bloom for 60 seconds, stirring.",
+        "Add tomatoes, chipotles with sauce, water, and the roasted peppers and garlic. Scrape up the fond.",
+        "Cover and simmer 20 minutes.",
+        "Stir in the oats. Drop to the lowest heat and cook 1.5 to 2 hours, stirring every 20 minutes.",
+        "Add the beans and vinegar. Cook uncovered for the last 20 to 30 minutes."
+      ],
+      notes: [
+        "Heat level: 2 chipotles seeds-in is good, not killer. Use 3 seeds-in for more kick.",
+        "Use the full seasoning amounts. The extra tomato and water can take it.",
+        "The water from the start keeps it from sticking.",
+        "Muir Glen fire-roasted crushed tomatoes turned out great."
+      ]
+    }
+  ],
+
   // The board counts down to the next one, then moves on. Add birthdays here.
   // song: a Voice Monkey trigger ID. Tapping that countdown plays it on the Alexas
   // (Christmas = the "Miracle on 2nd Street" playlist). The real ID is set in Setup.
