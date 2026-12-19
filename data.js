@@ -2,8 +2,8 @@
   Family Wall Board: settings and the parts that are not on the calendar yet.
 
   Calendar events come from the calendar link (see the README). Meals,
-  groceries and Mom's status are typed in here for now, and later the
-  voice connector will fill them in instead.
+  groceries and Mom's status are typed in here, and can also be changed by
+  tapping them on the board (that change is kept on the tablet and wins).
 */
 window.BOARD_DATA = {
   settings: {
@@ -84,9 +84,11 @@ window.BOARD_DATA = {
   groceries: [],
 
   // The board counts down to the next one, then moves on. Add birthdays here.
+  // song: a Voice Monkey trigger ID. Tapping that countdown plays it on the Alexas
+  // (Christmas = the "Miracle on 2nd Street" playlist). The real ID is set in Setup.
   countdowns: [
     { name: "Thanksgiving", pic: "🦃", date: "2026-11-26" },
-    { name: "Christmas", pic: "🎄", date: "2026-12-25" },
+    { id: "christmas", name: "Christmas", pic: "🎄", date: "2026-12-25", song: "christmas-playlist" },
     { name: "New Year's Day", pic: "🎉", date: "2027-01-01" },
     { name: "Valentine's Day", pic: "💌", date: "2027-02-14" },
     { name: "Easter", pic: "🐣", date: "2027-03-28" }

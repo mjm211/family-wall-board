@@ -45,7 +45,10 @@ Long-press any clock for about a second to show or hide the test bar along the b
 ## Things to tap
 
 - Kid buttons on the Morning and Bedtime screens. Finish both sides for the celebration.
-- The Groceries button on the Planner.
+- **Any dinner** (in "Dinner this week", "Dinner tonight" or the Menu screen) to type in something else. It changes that day only, or tick "Every Saturday from now on" to change the usual dinner. Open it again to undo.
+- **＋ next to Today's plan, or any day card**, to add something to that day. Leave the time blank for all day. Tap it later to change or delete it.
+- **An event from the iPhone calendar** to hide it on the board (say it was cancelled). The board can't change the iPhone calendar itself. Setup has "Show them again".
+- The Groceries button on the Planner. Type in the box to add, tap to tick off, ✕ to remove, and "Clear ticked items" after the shop.
 - The red Vote chip next to a dinner, when a day has a vote set up in `data.js`.
 - At 6 p.m. and later, the screen turns warmer and dimmer.
 - The kids' breakfast and lunch box on Today slides away at 8:30 a.m.
@@ -73,6 +76,7 @@ Dinners can be changed on the family calendar, with no code change. Add an all-d
 - "Dinner - Tacos", "Dinner is tacos" and "Dinner tacos" work too, so a voice assistant can add them. A timed event counts on the day it starts.
 - To move the whole weekly menu onto the calendar, make a repeating event for each night, such as `Dinner: Mushroom Barley Soup` every Friday. To change one night, either edit that one event ("This Event Only") or add a new `Dinner:` event on that day: a one-off event beats a repeating one. (That last rule needs the calendar script from this version: paste it in again and deploy a new version. Until then, two dinners on one day show as "A or B".)
 - Or keep dinners in their own calendar named **Dinner**: every event in it counts as a dinner, with no "Dinner:" needed. The simplest is a Google calendar named Dinner in the same Google account as the script: put `'Dinner'` in `GOOGLE_CALENDAR_NAMES` and deploy a new version. Claude's Google Calendar connector can then change dinners from any chat, and the calendar can be shared with the family and shown in iPhone Calendar. An iPhone calendar named Dinner works too: make it public and add its link to `ICLOUD_LINKS`.
+- A calendar dinner beats `data.js` and a tapped "Every Saturday" change. A one-night change tapped on the board beats the calendar for that day.
 - Change or turn off the word with `dinnerWord` in `data.js`.
 
 ## Changing what it shows
@@ -85,4 +89,4 @@ To use real photos, put them in the `photos` folder and list their file names un
 
 ## Not built yet
 
-The voice connector, meals and groceries from a shared list, and sign-in come later. Taps are saved only on the device they were made on.
+The voice connector, meals and groceries from a shared list, and sign-in come later. Taps and anything typed on the board are saved only on the device they were made on: a change typed on the tablet beats `data.js` for that day, and days that have passed are cleared away on their own.
