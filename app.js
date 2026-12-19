@@ -288,8 +288,14 @@
       .sort((a, b) => a.when - b.when)[0];
     if (!next) return '';
     const sleeps = Math.round((next.when - today) / 86400000);
-    if (sleeps === 0) return `<span class="cd-pic">${next.pic}</span><b>Today is ${esc(next.name)}!</b>`;
-    return `<span class="cd-pic">${next.pic}</span><b>${sleeps}</b> ${sleeps === 1 ? 'sleep' : 'sleeps'} until ${esc(next.name)}`;
+    const text = sleeps === 0 ? `<b>Today is ${esc(next.name)}!</b>`
+      : `<b>${sleeps}</b> ${sleeps === 1 ? 'sleep' : 'sleeps'} until ${esc(next.name)}`;
+    // A countdown with a song (Christmas) is a button: a tap plays it on the Alexas.
+    if (next.song) {
+      return `<button class="cd-btn" data-action="countdown-song" data-cd="${esc(next.id)}">
+        <span class="cd-pic">${next.pic}</span>${text}<span class="cd-note">🎵</span></button>`;
+    }
+    return `<span class="cd-pic">${next.pic}</span>${text}`;
   }
 
   function eventsHTML(events, emptyText) {
@@ -454,19 +460,21 @@
 
   // A Voice Monkey "routine trigger" starts an Alexa routine that plays the
   // kid's song from Spotify. The key stays on this tablet, never in the code.
-  // Each kid's trigger ID can be changed in Setup; data.js has the starting one.
+  // Each trigger ID can be changed in Setup; data.js has the starting one.
+  // Kids and countdowns (e.g. Christmas, which plays a playlist) both use this.
   const songKey = () => store.get('songKey', '');
-  const songId = (kid) => (store.get('songIds', {})[kid.id] || kid.song || '').trim();
+  const songId = (who) => (store.get('songIds', {})[who.id] || who.song || '').trim();
+  const songCountdowns = () => D.countdowns.filter((c) => c.song);
   function saveSongSetup() {
     store.set('songKey', $('#setup-song').value.trim());
     const ids = {};
     $$('[data-song-id]').forEach((el) => { ids[el.dataset.songId] = el.value.trim(); });
     store.set('songIds', ids);
   }
-  function playSong(kid) {
-    if (!songKey() || !songId(kid)) return false;
+  function playSong(who) {
+    if (!songKey() || !songId(who)) return false;
     const url = 'https://api-v3.voicemonkey.io/trigger?token=' + encodeURIComponent(songKey()) +
-      '&device=' + encodeURIComponent(songId(kid));
+      '&device=' + encodeURIComponent(songId(who));
     // The answer can't be read from a web page, so this only sends it.
     fetch(url, { mode: 'no-cors', cache: 'no-store' }).catch(() => {});
     return true;
@@ -621,7 +629,7 @@
           <input id="setup-song" type="text" autocomplete="off" spellcheck="false"
                  placeholder="Voice Monkey API token" value="${esc(songKey())}">
         </label>
-        <p class="hint">When a kid finishes their list, the Alexas play their song. Leave blank to turn it off. Stays on this tablet only.</p>
+        <p class="hint">When a kid finishes their list, the Alexas play their song. Tapping the ${songCountdowns().map((c) => esc(c.name)).join(' or ') || 'holiday'} countdown plays its playlist. Leave blank to turn it off. Stays on this tablet only.</p>
         ${D.kids.map((k) => `
         <div class="song-row">
           <label><span>${esc(k.name)}'s trigger ID</span>
@@ -629,6 +637,14 @@
                    placeholder="${esc(k.id)}-song" value="${esc(songId(k))}">
           </label>
           <button class="btn alt" data-action="song-test" data-kid="${k.id}">▶ Play</button>
+        </div>`).join('')}
+        ${songCountdowns().map((c) => `
+        <div class="song-row">
+          <label><span>${esc(c.name)} playlist trigger ID</span>
+            <input data-song-id="${esc(c.id)}" type="text" autocomplete="off" spellcheck="false" autocapitalize="off"
+                   placeholder="${esc(c.song)}" value="${esc(songId(c))}">
+          </label>
+          <button class="btn alt" data-action="song-test" data-cd="${esc(c.id)}">▶ Play</button>
         </div>`).join('')}
         <p id="song-status"></p>
         <footer>
@@ -834,9 +850,19 @@
       case 'song-test': {
         saveSongSetup();
         const kid = D.kids.find((k) => k.id === a.kid);
+        const cd = D.countdowns.find((c) => c.id === a.cd);
+        const what = kid ? `${kid.name}'s song` : cd ? `The ${cd.name} playlist` : '';
         $('#song-status').textContent = !songKey() ? 'Paste the Alexa song key first.'
-          : kid && playSong(kid) ? `Sent. ${kid.name}'s song should start on the Alexas in a few seconds.`
+          : (kid || cd) && playSong(kid || cd) ? `Sent. ${what} should start on the Alexas in a few seconds.`
           : 'Fill in the trigger ID first.';
+        break;
+      }
+      case 'countdown-song': {
+        const cd = D.countdowns.find((c) => c.id === a.cd);
+        if (!cd) break;
+        el.classList.remove('cd-sent', 'cd-off');
+        void el.offsetWidth; // restart the animation on a second tap
+        el.classList.add(playSong(cd) ? 'cd-sent' : 'cd-off');
         break;
       }
       case 'fullscreen':

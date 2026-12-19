@@ -132,6 +132,20 @@ body.evening #stage { filter: brightness(.84) saturate(1.05); }
 .countdown:empty { display: none; }
 .countdown b { color: #ffd84d; font-size: 1.35rem; font-weight: 900; }
 .cd-pic { font-size: 1.4rem; }
+.countdown:has(.cd-btn) { padding: 0; }
+.cd-btn {
+  display: flex; align-items: center; gap: .45rem;
+  padding: .3rem 1rem .3rem .7rem;
+  border: 0; border-radius: 2rem; background: none;
+  color: inherit; font: inherit; cursor: pointer;
+}
+.cd-btn:active { transform: scale(.96); }
+.cd-note { font-size: 1.1rem; opacity: .85; }
+.cd-btn.cd-sent .cd-note { animation: cd-sing 1.6s ease-out 2; }
+.cd-btn.cd-sent .cd-pic { animation: pop .6s ease-out 3; }
+.cd-btn.cd-off { animation: cd-shake .4s; }
+@keyframes cd-sing { 0% { transform: none; } 30% { transform: translateY(-.5rem) rotate(-12deg) scale(1.3); } 60% { transform: translateY(-.2rem) rotate(10deg); } 100% { transform: none; } }
+@keyframes cd-shake { 25% { translate: -4px 0; } 75% { translate: 4px 0; } }
 
 .clock { font-size: 1.9rem; font-weight: 800; color: var(--navy); font-variant-numeric: tabular-nums; }
 .clock small { font-size: .55em; margin-left: .2em; font-weight: 700; }
