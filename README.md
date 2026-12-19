@@ -2,7 +2,7 @@
 
 A wall calendar for the family, built to run full screen on an Android tablet. It is a plain web page with no build step, installed on the tablet as a web app.
 
-The calendar comes from the family's iPhone (iCloud) calendar, through a small Google Apps Script that acts as a go-between (see below). Meals, groceries and Mom's status are typed into `data.js` for now and are blank until filled in.
+The calendar comes from the family's iPhone (iCloud) calendar, through a small Google Apps Script that acts as a go-between (see below). Dinners can also be set on the calendar (see "Changing a dinner"). Meals, groceries and Mom's status are typed into `data.js` for now and are blank until filled in.
 
 ## Connect the calendar (once, about five minutes)
 
@@ -68,6 +68,16 @@ Once, about ten minutes:
 5. On the tablet, open **Setup**, paste the token into **Alexa song key**, check each kid's **trigger ID**, and tap **▶ Play** to try it. The IDs start out as the ones in `song` in `data.js`. You can also add `&song=` and the token to the tablet link, next to `?cal=`.
 
 To turn it off on Bedtime (or both lists), change `songAt` in `data.js`. To change a song, edit the routine in the Alexa app: nothing on the board changes.
+
+## Changing a dinner
+
+Dinners can be changed on the family calendar, with no code change. Add an all-day event to the family calendar titled **Dinner:** followed by the dish, for example `Dinner: Pasta with pesto`. Within five minutes the board shows it for that day, instead of the dinner in `data.js`, and leaves it off the day's event list. The next day goes back to the weekly plan.
+
+- "Dinner - Tacos", "Dinner is tacos" and "Dinner tacos" work too, so a voice assistant can add them. A timed event counts on the day it starts.
+- To move the whole weekly menu onto the calendar, make a repeating event for each night, such as `Dinner: Mushroom Barley Soup` every Friday. To change one night, either edit that one event ("This Event Only") or add a new `Dinner:` event on that day: a one-off event beats a repeating one. (That last rule needs the calendar script from this version: paste it in again and deploy a new version. Until then, two dinners on one day show as "A or B".)
+- Or keep dinners in their own calendar named **Dinner**: every event in it counts as a dinner, with no "Dinner:" needed. The simplest is a Google calendar named Dinner in the same Google account as the script: put `'Dinner'` in `GOOGLE_CALENDAR_NAMES` and deploy a new version. Claude's Google Calendar connector can then change dinners from any chat, and the calendar can be shared with the family and shown in iPhone Calendar. An iPhone calendar named Dinner works too: make it public and add its link to `ICLOUD_LINKS`.
+- A calendar dinner beats `data.js` and a tapped "Every Saturday" change. A one-night change tapped on the board beats the calendar for that day.
+- Change or turn off the word with `dinnerWord` in `data.js`.
 
 ## Changing what it shows
 

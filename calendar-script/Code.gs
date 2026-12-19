@@ -62,7 +62,8 @@ function doGet() {
           // last day). Timed events use exact times.
           start: allDay ? dayString(ev.getAllDayStartDate(), tz) : ev.getStartTime().toISOString(),
           end: allDay ? dayString(ev.getAllDayEndDate(), tz) : ev.getEndTime().toISOString(),
-          location: ev.getLocation() || ''
+          location: ev.getLocation() || '',
+          repeats: ev.isRecurringEvent()
         });
       });
     });
@@ -193,6 +194,8 @@ function icsEvents(text, windowStart, windowEnd, tz) {
       exdates: (p.EXDATE || []).flatMap((x) => x.value.split(',').map((v) => icsTime({ params: x.params, value: v }, tz))),
       recurrenceId: one('RECURRENCE-ID') ? icsTime(one('RECURRENCE-ID'), tz) : null
     };
+    // Part of a repeating series (the board lets a one-off event beat it).
+    ev.repeats = !!(ev.rrule || ev.recurrenceId);
     if (ev.recurrenceId) {
       (overrides[ev.uid] = overrides[ev.uid] || {})[occKey(ev.recurrenceId)] = true;
       singles.push(ev);
@@ -205,7 +208,7 @@ function icsEvents(text, windowStart, windowEnd, tz) {
     if (ev.cancelled) return;
     const o = occurrence(ev, start, tz);
     if (o.endMs > windowStart.getTime() && o.startMs < windowEnd.getTime()) {
-      out.push({ id: ev.uid + '@' + o.startMs, title: ev.title, allDay: o.allDay, start: o.start, end: o.end, location: ev.location });
+      out.push({ id: ev.uid + '@' + o.startMs, title: ev.title, allDay: o.allDay, start: o.start, end: o.end, location: ev.location, repeats: ev.repeats });
     }
   };
   singles.forEach((ev) => add(ev, ev.start));
