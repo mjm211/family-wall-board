@@ -459,7 +459,24 @@ body.evening #stage { filter: brightness(.84) saturate(1.05); }
   box-shadow: 0 .2rem 0 rgba(0, 0, 0, .18);
 }
 
-.kid-halves { display: grid; grid-template-columns: 1fr 1fr; min-height: 0; }
+/* Today's panel on the left, same size as on the planner; the two
+   checklists share the rest. */
+.kid-body {
+  display: grid;
+  grid-template-columns: calc((100vw - 4.2rem) * .29) minmax(0, 1fr);
+  gap: .9rem;
+  min-height: 0;
+  padding: .9rem 1.2rem 1rem;
+  background: var(--bg);
+}
+.kid-halves {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 0;
+  border-radius: 1.2rem;
+  overflow: hidden;
+  box-shadow: 0 .3rem 1.2rem rgba(60, 40, 10, .12);
+}
 .half {
   display: flex;
   flex-direction: column;
@@ -515,6 +532,18 @@ body.evening #stage { filter: brightness(.84) saturate(1.05); }
 }
 .task.done .check { opacity: 1; }
 .task.pop { animation: pop .5s ease; }
+
+/* A little more compact, to fit beside today's panel. */
+.kid-body .half { gap: .7rem; padding: .9rem 1.2rem 1.2rem; }
+.kid-body .half header { gap: .8rem; }
+.kid-body .character { font-size: 3.6rem; }
+.kid-body .half h2 { font-size: 2.3rem; }
+.kid-body .stars { font-size: 1.5rem; }
+.kid-body .cheer { font-size: 1.6rem; }
+.kid-body .tasks { gap: .7rem; }
+.kid-body .task { gap: 1rem; padding: 0 1.2rem; font-size: 2.1rem; border-radius: 1.3rem; }
+.kid-body .task .pic { font-size: 2.8rem; }
+.kid-body .task .check { font-size: 2.4rem; }
 
 @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-.4rem) rotate(3deg); } }
 @keyframes jump { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-1rem) scale(1.12); } }
