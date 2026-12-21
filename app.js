@@ -351,20 +351,14 @@
     return all.filter((item) => !checked[item]).length;
   }
 
-  function renderPlanner() {
-    const d = now();
+  // The big "Today" panel. The planner shows it, and so do the morning and
+  // bedtime screens, beside the kids' checklists, so the day stays in view.
+  function todayHTML(d, foodId) {
     const today = dayData(d);
     const momInfo = momFor(d);
     const mom = momInfo && MOM[momInfo.status];
-    const away = mins(d) >= toMin(T.kidFoodAway);
-    if (kidFoodAway === null) kidFoodAway = away;
     const tonight = dinnerLabel(d);
-
-    $('#p-countdown').innerHTML = countdownHTML(d);
-    $('#p-sync').innerHTML = syncNoteHTML();
-
-    $('#p-today').className = 'today dow-' + d.getDay();
-    $('#p-today').innerHTML = `
+    return `
       <header class="today-head">
         <div class="eyebrow">Today</div>
         <h2>${DAYS[d.getDay()]}</h2>
@@ -375,7 +369,7 @@
         <span><b>${mom.text}</b>${momInfo.shift ? `<em>${esc(momInfo.shift)}</em>` : ''}</span>
       </div>` : ''}
       ${today.star ? `<div class="star"><span>★</span>${esc(today.star)}</div>` : ''}
-      ${today.breakfast || today.lunch ? `<section class="kidfood ${kidFoodAway ? 'away' : ''}" id="p-kidfood"><div class="kidfood-in">
+      ${today.breakfast || today.lunch ? `<section class="kidfood ${kidFoodAway ? 'away' : ''}" ${foodId ? `id="${foodId}"` : ''}><div class="kidfood-in">
         <h3><i class="dot red"></i>Kids' breakfast &amp; lunch</h3>
         ${today.breakfast ? `<p><b>Breakfast</b>${esc(today.breakfast)}</p>` : ''}
         ${today.lunch ? `<p><b>Lunch</b>${esc(today.lunch)}</p>` : ''}
@@ -388,6 +382,18 @@
         <h3>🍽️ Dinner tonight</h3>
         <p>${esc(tonight.text)}${tonight.vote ? ' <button class="chip-btn" data-action="vote" data-offset="0">Vote</button>' : ''}</p>
       </section>` : ''}`;
+  }
+
+  function renderPlanner() {
+    const d = now();
+    const away = mins(d) >= toMin(T.kidFoodAway);
+    if (kidFoodAway === null) kidFoodAway = away;
+
+    $('#p-countdown').innerHTML = countdownHTML(d);
+    $('#p-sync').innerHTML = syncNoteHTML();
+
+    $('#p-today').className = 'today dow-' + d.getDay();
+    $('#p-today').innerHTML = todayHTML(d, 'p-kidfood');
 
     // Render with the old state first, then flip it, so the box visibly slides.
     if (away !== kidFoodAway) {
@@ -474,7 +480,10 @@
         ${showVote ? '<button class="kid-vote" data-action="vote" data-offset="0">🍽️ Pick tonight\'s dinner</button>' : ''}
         <div class="clock" data-clock>${clockHTML(now())}</div>
       </header>
-      <div class="kid-halves">${halves}</div>`;
+      <div class="kid-body">
+        <article class="today dow-${now().getDay()}">${todayHTML(now())}</article>
+        <div class="kid-halves">${halves}</div>
+      </div>`;
   }
 
   function tapTask(which, kidId, taskId) {
