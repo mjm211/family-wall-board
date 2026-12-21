@@ -26,6 +26,10 @@ window.BOARD_DATA = {
     // shifts: the board then shows "Mom is at work" with the shift's hours.
     // Set to "" to turn this off.
     momShiftWord: "PARC",
+    // Dinners can be changed on the calendar: an event titled "Dinner: Pasta
+    // with pesto" (or any event in a calendar named "Dinner") sets that day's
+    // dinner and wins over the weekly plan below. Set to "" to turn this off.
+    dinnerWord: "Dinner",
     // When a kid finishes their list, the Alexas play that kid's song (see
     // "Songs on the Alexas" in the README). List the screens it happens on:
     // ["morning", "bedtime"], ["morning"], or [] to turn it off.
@@ -52,7 +56,8 @@ window.BOARD_DATA = {
     ]
   },
 
-  // Meals and Mom's status, one entry per weekday, Sunday first.
+  // Meals and Mom's status, one entry per weekday, Sunday first. A "Dinner:"
+  // event on the calendar wins over the dinner here (see dinnerWord above).
   // Leave a field out (or empty) and the board leaves that spot blank.
   //   breakfast: "Oatmeal", lunch: "PB&J",
   //   dinner: { dish: "Tofu tacos", note: "", recipe: "https://..." },
