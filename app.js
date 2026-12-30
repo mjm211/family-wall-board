@@ -75,11 +75,15 @@
   // Changes typed on the board itself (tap a dinner) win over data.js:
   //   a one-off for a date beats everything; "every Saturday" beats the weekly plan
   //   in data.js but not a one-off date in data.js.
+  // A "Dinner" event on the calendar beats data.js and "every Saturday", but
+  // not a one-off typed on the board for that date.
   function dayData(d) {
     const out = Object.assign({}, D.week[d.getDay()] || {});
     const weekly = store.get('weekDinners', {})[d.getDay()];
     if (weekly != null) out.dinner = weekly ? { dish: weekly, edited: true } : undefined;
     Object.assign(out, (D.dates || {})[dateKey(d)] || {});
+    const fromCal = calDinnerOn(d);
+    if (fromCal) out.dinner = { dish: fromCal };
     const once = store.get('dinnerEdits', {})[dateKey(d)];
     if (once != null) out.dinner = once ? { dish: once, edited: true } : undefined;
     return out;
@@ -132,6 +136,36 @@
   const shiftWord = () => (D.settings.momShiftWord || '').trim().toLowerCase();
   const isShift = (e) => !e.allDay && !!shiftWord() && String(e.title || '').toLowerCase().includes(shiftWord());
 
+  // Dinners from the calendar: an event titled "Dinner: Pasta with pesto"
+  // (or "Dinner - …", "Dinner is …", "Dinner pasta…" as Alexa types it), or
+  // any event in a calendar named "Dinner". Returns the dish, or ''.
+  const dinnerWord = () => (D.settings.dinnerWord || '').trim().toLowerCase();
+  function dinnerDish(e) {
+    const word = dinnerWord();
+    if (!word) return '';
+    const title = String(e.title || '').trim();
+    const inDinnerCal = String(e.calendar || '').trim().toLowerCase() === word;
+    const rest = title.toLowerCase().startsWith(word) ? title.slice(word.length) : null;
+    // "Dinnerware" is not a dinner.
+    if (rest !== null && rest && /^[\s:\-–—]/.test(rest)) {
+      const dish = rest.replace(/^[\s:\-–—]+(?:is\s+|will be\s+)?/i, '').trim();
+      if (dish) return dish;
+    }
+    return inDinnerCal ? title : '';
+  }
+  const isDinner = (e) => !!dinnerDish(e);
+
+  // Tonight's dish from the calendar. A timed event counts on the day it
+  // starts. A one-off event beats a repeating one, so "Dinner: Pesto" added
+  // on Friday replaces a weekly "Dinner: Soup". Two one-offs show as "A or B".
+  function calDinnerOn(date) {
+    const all = calEventsOn(date).filter((e) => isDinner(e) && (e.allDay || e.s >= e.dayStart));
+    if (!all.length) return '';
+    const once = all.filter((e) => !e.repeats);
+    const pick = once.length ? once : all;
+    return [...new Set(pick.map(dinnerDish))].join(' or ');
+  }
+
   // Calendar events that touch this date, all-day ones first.
   function calEventsOn(date) {
     if (!cal) return [];
@@ -154,7 +188,7 @@
 
   function eventsFor(date) {
     const hidden = store.get('hiddenEvents', {});
-    const fromCal = calEventsOn(date).filter((e) => !isShift(e) && !hidden[calKey(e)]).map((e) => ({
+    const fromCal = calEventsOn(date).filter((e) => !isShift(e) && !isDinner(e) && !hidden[calKey(e)]).map((e) => ({
       allDay: !!e.allDay,
       time: e.allDay ? '' : e.s >= e.dayStart ? timeLabel(e.s) : 'til ' + timeLabel(e.e),
       what: e.title || '(no title)',
