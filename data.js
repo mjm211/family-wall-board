@@ -33,7 +33,7 @@ window.BOARD_DATA = {
     // The board's new private address, such as "https://wall-board.example.workers.dev".
     // While it is filled in, Setup on the old address shows a button that moves
     // everything saved on the tablet across. Leave it "" to hide the button.
-    newAddress: ""
+    newAddress: "https://wall-board.mjm211.workers.dev"
   },
 
   kids: [
