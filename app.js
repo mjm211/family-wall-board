@@ -961,6 +961,9 @@
     }
   }
 
+  // True on the old address once the new one is filled in.
+  const moving = () => !!D.settings.newAddress && location.origin !== D.settings.newAddress;
+
   function setupHTML() {
     const standalone = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
     return `
@@ -994,6 +997,11 @@
           <button class="btn alt" data-action="song-test" data-cd="${esc(c.id)}">▶ Play</button>
         </div>`).join('')}
         <p id="song-status"></p>
+        ${moving() ? `
+        <div class="move-row">
+          <button class="btn" data-action="move">Move to the new address</button>
+          <p class="hint">Opens the board's private address and takes everything saved on this tablet with it. This board stays as it is.</p>
+        </div>` : ''}
         ${Object.keys(store.get('hiddenEvents', {})).length ? '<p class="hint">Some calendar events are hidden on the board. <button class="btn alt" data-action="unhide-events">Show them again</button></p>' : ''}
         <footer>
           <button class="btn" data-action="setup-save">Save and check</button>
@@ -1305,6 +1313,9 @@
         el.classList.add(playSong(cd) ? 'cd-sent' : 'cd-off');
         break;
       }
+      case 'move':
+        location.href = moveLink();
+        break;
       case 'fullscreen':
         goFullscreen();
         break;
@@ -1389,6 +1400,27 @@
   if (params.get('cal')) store.set('calendarUrl', params.get('cal').trim());
   if (params.get('song')) store.set('songKey', params.get('song').trim());
   if (params.get('cal') || params.get('song')) history.replaceState(null, '', location.pathname);
+
+  // Moving to a new address. What was saved on this device belongs to the old
+  // address, so the old board passes it along after the # (which browsers never
+  // send to a server) and the new one saves it here.
+  const MOVE = '#move=';
+  const savedKeys = () => Object.keys(localStorage).filter((k) => k.startsWith('fwb:'));
+  function moveLink() {
+    const saved = Object.fromEntries(savedKeys().filter((k) => k !== 'fwb:calendarCache').map((k) => [k, localStorage.getItem(k)]));
+    return D.settings.newAddress + '/' + MOVE + encodeURIComponent(JSON.stringify(saved));
+  }
+  if (location.hash.startsWith(MOVE)) {
+    const packed = location.hash.slice(MOVE.length);
+    history.replaceState(null, '', location.pathname);
+    try {
+      const saved = Object.entries(JSON.parse(decodeURIComponent(packed)))
+        .filter(([k, v]) => k.startsWith('fwb:') && typeof v === 'string');
+      if (saved.length && (!calUrl() || confirm('Replace what is saved on this board with the copy from the old one?'))) {
+        saved.forEach(([k, v]) => { store.set(k.slice(4), JSON.parse(v)); });
+      }
+    } catch (e) { alert('The saved setup did not come across. Go back to the old board and try again.'); }
+  }
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 

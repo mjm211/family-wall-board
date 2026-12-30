@@ -4,7 +4,7 @@
   the saved copy keeps the board working when the Wi-Fi drops.
   The calendar link is on another site and is never cached here.
 */
-const CACHE = 'fwb-v3';
+const CACHE = 'fwb-v4';
 const SHELL = ['./', 'index.html', 'styles.css', 'data.js', 'characters.js', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {
@@ -26,6 +26,8 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(
     fetch(e.request, { cache: 'no-cache' })
       .then((res) => {
+        // The private address answers 401 once this device is no longer approved.
+        if (res.status === 401) e.waitUntil(caches.delete(CACHE));
         if (res.ok) {
           const copy = res.clone();
           caches.open(CACHE).then((c) => c.put(e.request, copy));

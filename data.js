@@ -29,7 +29,11 @@ window.BOARD_DATA = {
     // When a kid finishes their list, the Alexas play that kid's song (see
     // "Songs on the Alexas" in the README). List the screens it happens on:
     // ["morning", "bedtime"], ["morning"], or [] to turn it off.
-    songAt: ["morning", "bedtime"]
+    songAt: ["morning", "bedtime"],
+    // The board's new private address, such as "https://wall-board.example.workers.dev".
+    // While it is filled in, Setup on the old address shows a button that moves
+    // everything saved on the tablet across. Leave it "" to hide the button.
+    newAddress: ""
   },
 
   kids: [

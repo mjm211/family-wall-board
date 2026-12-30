@@ -22,6 +22,23 @@ If you change the script later, use **Deploy → Manage deployments → Edit →
 
 The script handles repeating events, including ones that skip a date or had a single date moved. To include a Google calendar as well, put its name in `GOOGLE_CALENDAR_NAMES`.
 
+## The private address
+
+The board runs on Cloudflare (free plan) behind a lock, so only approved devices can open it. `worker/` holds the lock, and `wrangler.jsonc` its settings. Every push to `main` goes live by itself.
+
+- **Approve a device:** on a device that can manage others, open `/devices`, type a name and tap **Get a setup code**. Open the board's address on the new device and type the code. It works once, for 15 minutes.
+- **Cancel a device:** tap **Remove** next to it on `/devices`. It is locked out on its next request.
+- **The owner key** approves a device that can manage others. It is the `OWNER_KEY` secret in the Worker's settings in Cloudflare, at least 20 characters. Changing it does not cancel devices already approved.
+- An approved device stays approved as long as it opens the board at least once every 400 days.
+
+A device without approval can still fetch the app icon and the name "Family Wall Board", which Android needs to install the board. It gets nothing else.
+
+To run it on a computer: `npm install`, put `OWNER_KEY=` and a long test key in `.dev.vars`, then `npm run dev`. `npm test` checks the lock.
+
+### Moving from the old address
+
+What is saved on the tablet belongs to the address it was saved at. Put the new address in `newAddress` in `data.js`, and Setup on the old board shows **Move to the new address**, which takes everything across.
+
 ## Set up the tablet
 
 1. On the tablet, open Chrome and go to `https://mjm211.github.io/family-wall-board/?cal=` followed by the Web app URL from step 6. The easiest way is to email or text yourself the whole link. The board saves the calendar link on the tablet. You can also paste it into the setup box the board shows on first open.
