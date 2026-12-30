@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "wall-board",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Gathers the site's own files into dist/, so nothing else is uploaded.
+  "build": { "command": "node worker/collect.mjs" },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // The lock in worker/index.js must see every request before a file is sent.
+    "run_worker_first": true,
+    "html_handling": "none",
+    "not_found_handling": "none"
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "DOOR", "class_name": "Door" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Door"] }]
+}
